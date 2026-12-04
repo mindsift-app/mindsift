@@ -143,11 +143,23 @@ export const App: React.FC = () => {
   }, [user]);
   const [customThemes, setCustomThemes] = useState<UserTheme[]>([]);
   const allThemes = useMemo(() => [...AVAILABLE_THEMES, ...customThemes.map(customThemeOption)], [customThemes]);
-  // The open tab survives a reload of this browser tab (lib/viewSession); a new tab starts at the triage
-  const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
+  // The open tab survives a reload of this browser tab (lib/viewSession); a new tab starts at the triage,
+  // in the demo at the notes, which show the app better (startTab)
+  const restoredTab = useMemo(() => {
     const tab = readViewSession<{ tab: ActiveTab }>('app').tab;
-    return tab && APP_TABS.includes(tab) ? tab : 'triage';
-  });
+    return tab && APP_TABS.includes(tab) ? tab : null;
+  }, []);
+  const [activeTab, setActiveTab] = useState<ActiveTab>(restoredTab || 'triage');
+  const startTab: ActiveTab = authStatus.demoMode ? 'workspace' : 'triage';
+  // Whether the server runs a demo is known once it has answered; the start tab follows then, unless a
+  // tab was restored or the person has already moved on
+  const startTabApplied = useRef(Boolean(restoredTab));
+  useEffect(() => {
+    if (bootLoading || startTabApplied.current) return;
+    startTabApplied.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (authStatus.demoMode) setActiveTab((tab) => (tab === 'triage' ? 'workspace' : tab));
+  }, [bootLoading, authStatus.demoMode]);
   useEffect(() => writeViewSession('app', { tab: activeTab }), [activeTab]);
   // A switch of the tab by the person (navigation, menus, opening an item) asks first while a dictation
   // into a text field would be lost (lib/leaveGuard.ts); the app's own switches go straight
@@ -471,7 +483,7 @@ export const App: React.FC = () => {
   const handleAuthenticated = async (loggedInUser: User) => {
     setUser(loggedInUser);
     setAuthStatus((prev) => ({ ...prev, needsSetup: false }));
-    setActiveTab('triage');
+    setActiveTab(startTab);
     await refreshAll();
   };
 

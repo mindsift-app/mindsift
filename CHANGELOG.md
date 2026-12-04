@@ -8,6 +8,9 @@ Versions without a git tag were development states and were never published as a
 
 ## [Unreleased]
 
+### Changed
+- The demo now starts at the notes instead of the triage, after signing in and when it is opened anew.
+
 ## [0.99.4] - 2026-11-24
 
 ### Added
