@@ -142,12 +142,13 @@ services:
   #   2. set in .env:  CLAMAV_ADDRESS=clamav:3310
   #   3. docker compose up -d
   # Until clamd has checked a file nobody can download it; a file with a virus is deleted. clamd needs
-  # about 1–1.5 GB RAM and loads its signatures for a few minutes after the start (files wait meanwhile).
+  # about 1 GB RAM (measured ~950 MB) and loads its signatures for a few minutes after the start (files
+  # wait meanwhile).
   # clamd checks files up to its StreamMaxLength (25 MB by default, as MEDIA_MAX_FILE_MB); raise it in
   # clamd.conf for larger attachments, larger files are deleted unchecked. No port to the outside needed.
   #
   # clamav:
-  #   image: clamav/clamav:1.4.3
+  #   image: clamav/clamav:1.4.4
   #   container_name: mindsift-clamav
   #   restart: unless-stopped
   #   volumes:

@@ -185,7 +185,7 @@ Open `http://localhost:8080`. Without `ADMIN_USER` and `ADMIN_PASSWORD`, a setup
 curl -fsSL https://raw.githubusercontent.com/mindsift-app/mindsift/main/install.sh | bash
 ```
 
-It generates the secrets, asks for the admin account (and removes its password from `.env` once the admin exists) and optionally adds a Whisper container for voice input and a reverse proxy network; running it again updates and keeps your settings. Details: [Doku/operations.md](Doku/operations.md#install-script).
+It generates the secrets, asks for the admin account (and removes its password from `.env` once the admin exists) and optionally adds a Whisper container for voice input, ClamAV for the virus check of attached files and a reverse proxy network; running it again updates and keeps your settings. Details: [Doku/operations.md](Doku/operations.md#install-script).
 
 All settings are explained in [`.env.example`](.env.example).
 
@@ -292,6 +292,7 @@ The numbers below come from load tests against the public demo, a deliberately s
 
 * **Minimum:** 1 CPU core and 512 MB RAM, Linux on amd64 or arm64 (also a Raspberry Pi with a 64-bit system), with Docker (Docker Compose is the supported way; the single binary of the releases works, but is not supported). The server used at most about 200 MB of memory in every test, also at full load.
 * **Disk:** room for the database and your files, plus about twice the database size free for updates (backups before migrations, compaction).
+* **Optional extras** next to MindSift: your own speech recognition (Whisper) about 1–2 GB RAM depending on the model, the virus check of attached files (ClamAV) about 1 GB RAM (measured ~950 MB).
 * **More people at once:** several hundred people active at the same moment work on one core; above that the CPU is the limit, and more or faster cores help directly.
 
 **Devices**
