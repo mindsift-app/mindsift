@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { FileBlock } from '../FileBlock';
-import { previewLanguage } from '../FilePreview';
+import { foldedCount, previewLanguage } from '../FilePreview';
 import { setServerFileSettings } from '../../../lib/media';
 
 const previews = vi.hoisted(() => ({ calls: [] as number[], froms: [] as number[], text: true, downloads: 0 }));
@@ -103,5 +103,14 @@ describe('file preview (first lines of an attached text file in the file tile)',
     expect(previewLanguage('daten.json')).toBe('json');
     expect(previewLanguage('notizen.txt')).toBeUndefined();
     expect(previewLanguage('LIESMICH')).toBeUndefined();
+  });
+
+  it('shows all marked lines folded, up to ten', () => {
+    expect(foldedCount(undefined)).toBe(3);
+    expect(foldedCount('12')).toBe(3); // 11–13
+    expect(foldedCount('12-13')).toBe(4); // 11–14
+    expect(foldedCount('12-13,17')).toBe(8); // 11–18
+    expect(foldedCount('12-40')).toBe(10);
+    expect(foldedCount('1')).toBe(3);
   });
 });

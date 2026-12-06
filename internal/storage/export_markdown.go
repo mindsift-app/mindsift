@@ -299,8 +299,10 @@ func blocksToVaultMarkdown(blocks []domain.DocumentBlock, attachment func(id str
 				}
 			}
 		}
-		// An attached file's marked lines as the link's fragment, which the import takes back
-		if b.Type == blockfmt.KindFile && b.Lines != "" {
+		// An attached file's marked lines as the link's fragment, which the import takes back; not in a
+		// Markdown archive (attachment set), which is meant for other Markdown editors: they would look
+		// for a file named "x.log#L3". There the marks are left out (the JSON backup keeps them).
+		if b.Type == blockfmt.KindFile && b.Lines != "" && attachment == nil {
 			content = blockfmt.WithLinesFragment(content, b.Lines)
 		}
 		// Soft line breaks continue the list item, aligned under its text

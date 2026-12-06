@@ -29,6 +29,8 @@ export function buildStep(before: Doc, ops: Op[], at: number): UndoStep | null {
   const v = cloneDoc(before);
   const inverse: Omit<Op, 'opId'>[] = [];
   const checks: UndoCheck[] = [];
+  // Every set_props of the ops only moved a code block's marked lines (nothing else of its props changed)
+  let propsOnlyLines = true;
 
   for (const raw of ops) {
     const op = { ...raw };
@@ -70,6 +72,9 @@ export function buildStep(before: Doc, ops: Op[], at: number): UndoStep | null {
             },
           });
           const q = normProps(post.props);
+          if (preCopy.type !== post.type || !!p.checked !== !!q.checked || !!p.collapsed !== !!q.collapsed || (p.lang || '') !== (q.lang || '') || (p.height || 0) !== (q.height || 0)) {
+            propsOnlyLines = false;
+          }
           checks.push({
             kind: 'props',
             blockId: post.id,
@@ -110,7 +115,12 @@ export function buildStep(before: Doc, ops: Op[], at: number): UndoStep | null {
   }
   if (inverse.length === 0) return null;
   inverse.reverse();
-  const onlyText = ops.every((o) => o.kind === 'set_content') && new Set(ops.map((o) => o.blockId)).size === 1;
+  // Typing: text of one block, also when it moves that code block's marked lines along (useBlockEditing.ts,
+  // a set_props with only `lines` in the same change), so the keystrokes still form one step
+  const onlyText =
+    ops.some((o) => o.kind === 'set_content') &&
+    ops.every((o) => o.kind === 'set_content' || (o.kind === 'set_props' && propsOnlyLines)) &&
+    new Set(ops.map((o) => o.blockId)).size === 1;
   const onlyTitle = ops.every((o) => o.kind === 'set_title');
   return { inverse, checks, at, textKey: onlyText ? ops[0].blockId : onlyTitle ? '#title' : undefined };
 }

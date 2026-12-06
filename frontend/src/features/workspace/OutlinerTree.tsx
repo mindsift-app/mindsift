@@ -1554,7 +1554,8 @@ export const OutlinerTree = forwardRef<OutlinerTreeHandle, OutlinerTreeProps>(({
   // dragged within a field carry none and stay as they were. An image out of a browser tab without a file
   // is only known on the drop (its HTML or address). Files without an image get a short hint.
   const [fileDropAt, setFileDropAt] = useState<string | null>(null);
-  const [droppingImages, setDroppingImages] = useState<{ anchorId: string; count: number } | null>(null);
+  // Uploads on their way below a bullet: images and attached files counted apart, so the notice names them
+  const [droppingImages, setDroppingImages] = useState<{ anchorId: string; count: number; files: number } | null>(null);
   const fileDropRow = (e: React.DragEvent): string | null => {
     const root = treeRootRef.current;
     if (!root) return null;
@@ -1586,8 +1587,10 @@ export const OutlinerTree = forwardRef<OutlinerTreeHandle, OutlinerTreeProps>(({
       },
       (delta) =>
         setDroppingImages((cur) => {
-          const n = (cur?.anchorId === anchorId ? cur.count : 0) + delta;
-          return n > 0 ? { anchorId, count: n } : null;
+          const same = cur?.anchorId === anchorId;
+          const n = (same ? cur.count : 0) + delta;
+          const files = same ? cur.files : 0;
+          return n > 0 || files > 0 ? { anchorId, count: Math.max(0, n), files } : null;
         })
     );
     return count;
@@ -1606,8 +1609,10 @@ export const OutlinerTree = forwardRef<OutlinerTreeHandle, OutlinerTreeProps>(({
       },
       (delta) =>
         setDroppingImages((cur) => {
-          const n = (cur?.anchorId === anchorId ? cur.count : 0) + delta;
-          return n > 0 ? { anchorId, count: n } : null;
+          const same = cur?.anchorId === anchorId;
+          const files = (same ? cur.files : 0) + delta;
+          const count = same ? cur.count : 0;
+          return files > 0 || count > 0 ? { anchorId, count, files: Math.max(0, files) } : null;
         })
     );
   };
@@ -1710,7 +1715,7 @@ export const OutlinerTree = forwardRef<OutlinerTreeHandle, OutlinerTreeProps>(({
         <React.Fragment key={block.id}>
           {element}
           <div style={{ paddingLeft: `calc(var(--outline-indent) * ${Math.max(0, (block.level || 0) - levelOffset)} + 28px)` }}>
-            <PastingImagesNotice count={droppingImages.count} />
+            <PastingImagesNotice count={droppingImages.count} files={droppingImages.files} />
           </div>
         </React.Fragment>
       );

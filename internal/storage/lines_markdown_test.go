@@ -32,3 +32,13 @@ func TestVaultMarkdownMarkedLinesRoundTrip(t *testing.T) {
 		t.Fatalf("code back: %+v", codes)
 	}
 }
+
+// A Markdown archive links the file without the marks' fragment, so other editors find it
+func TestVaultArchiveLeavesFileMarksOut(t *testing.T) {
+	md := blocksToVaultMarkdown([]domain.DocumentBlock{
+		{ID: "f", Type: "file", Content: "[nginx.log](media:med_ab12)", Lines: "3-5"},
+	}, func(string) string { return "attachments/med_ab12.log" })
+	if !strings.Contains(md, "(attachments/med_ab12.log)") || strings.Contains(md, "#L") {
+		t.Fatalf("archive link: %q", md)
+	}
+}
