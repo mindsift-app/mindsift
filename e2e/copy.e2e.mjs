@@ -39,17 +39,18 @@ const TABLE = '| Name | Wert |\n| --- | --- |\n| [[Homelab#doc_e2ecopy\\|Link]] 
 // A code block with a language outside the editor's list: copied as a fence with that name
 const CODE = '# SSH von innen\npass in on $int_if proto tcp to port 22';
 
-// A voice note (block type 'audio') and an attached file (type 'file'): copied as their Markdown links; AUDIO and
+// A voice note (block type 'audio') and an attached file (type 'file', with marked lines: the link's #L fragment;
+// the code block's marked lines go into its fence): copied as their Markdown links; AUDIO and
 // FILE are filled in once the files are uploaded
 const notes = (AUDIO, FILE) => ({
   'Callout oben': {
     blocks: [
       ['callout', 'Ein **Hinweis** oben', 0], ['h2', 'Überschrift', 0], ['bullet', 'Erster Punkt mit **fett**', 0], ['bullet', 'Kind mit [[Homelab#doc_e2ecopy|Link]]', 1],
-      ['audio', AUDIO, 1], ['file', FILE, 1], ['drawing', DRAWING, 0], ['table', TABLE, 0], ['code', CODE, 0, 'OpenBSD-pf'], ['todo', 'Aufgabe', 0],
+      ['audio', AUDIO, 1], ['file', FILE, 1, '', '2-3'], ['drawing', DRAWING, 0], ['table', TABLE, 0], ['code', CODE, 0, 'OpenBSD-pf', '2'], ['todo', 'Aufgabe', 0],
     ],
     markdown:
-      '> Ein **Hinweis** oben\n\n## Überschrift\n\nErster Punkt mit **fett**\n- Kind mit [[Homelab#doc_e2ecopy|Link]]\n- ' + AUDIO + '\n- ' + FILE + '\n\n```mindsift-canvas\n' + DRAWING + '\n```\n\n' + TABLE +
-      '\n\n```OpenBSD-pf\n' + CODE + '\n```\n\n- [ ] Aufgabe',
+      '> Ein **Hinweis** oben\n\n## Überschrift\n\nErster Punkt mit **fett**\n- Kind mit [[Homelab#doc_e2ecopy|Link]]\n- ' + AUDIO + '\n- ' + FILE.replace(/\)$/, '#L2-L3)') + '\n\n```mindsift-canvas\n' + DRAWING + '\n```\n\n' + TABLE +
+      '\n\n```OpenBSD-pf {2}\n' + CODE + '\n```\n\n- [ ] Aufgabe',
   },
   'Callout unten, Warnung und Fehler, leerer eingerückter Bullet am Ende': {
     blocks: [
@@ -119,7 +120,7 @@ const main = async () => {
         const title = `Kopier-Test ${engine.name()} ${stamp}`;
         const doc = await api(admin, 'POST', '/api/v1/documents', {
           title,
-          blocks: note.blocks.map(([type, content, level, lang], i) => ({ id: `cp${i}_${stamp}`, type, content, level, ...(lang ? { lang } : {}) })),
+          blocks: note.blocks.map(([type, content, level, lang, lines], i) => ({ id: `cp${i}_${stamp}`, type, content, level, ...(lang ? { lang } : {}), ...(lines ? { lines } : {}) })),
         });
         created.push(doc.id);
         const { ctx, page } = await openNote(browser, admin, title);
