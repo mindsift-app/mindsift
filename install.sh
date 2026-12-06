@@ -22,6 +22,12 @@ else
 fi
 
 INSTALL_DIR="${MINDSIFT_DIR:-mindsift}"
+
+# The images this MindSift version recommends next to it. Whisper (speaches) is pinned: a new version may
+# change its API. ClamAV follows its LTS line (1.4: patches only). The app knows the same versions
+# (internal/api/companions.go; a Go test checks that both agree) and tells admins when one is older.
+WHISPER_IMAGE="ghcr.io/speaches-ai/speaches:0.8.3-cpu"
+CLAMAV_IMAGE="clamav/clamav:1.4"
 mkdir -p "${INSTALL_DIR}"
 cd "${INSTALL_DIR}"
 
@@ -43,6 +49,63 @@ ask() {
 yes_no() {
   ask "$1 [y/N] " "n"
   case "${REPLY}" in [yYjJ]*) return 0 ;; *) return 1 ;; esac
+}
+
+# write_override: docker-compose.override.yml with what this installation uses (WHISPER, CLAMAV,
+# PROXY_NETWORK), with the images of this script. docker-compose.yml is replaced on updates, this file
+# stays; the script writes it anew on every run while it carries its first line, so an update also brings
+# the images recommended now.
+write_override() {
+  if [ "${WHISPER}" = "1" ] || [ "${CLAMAV}" = "1" ] || [ -n "${PROXY_NETWORK}" ]; then
+    {
+      echo "# Written by install.sh: your additions to docker-compose.yml (which updates may replace)."
+      echo "services:"
+      if [ -n "${PROXY_NETWORK}" ]; then
+        echo "  mindsift:"
+        echo "    networks:"
+        echo "      - default"
+        echo "      - proxy"
+      fi
+      if [ "${WHISPER}" = "1" ]; then
+        cat <<'EOF'
+  # Speech recognition; MindSift loads the model into the volume on the first start
+  whisper:
+    image: __WHISPER_IMAGE__
+    container_name: mindsift-whisper
+    restart: unless-stopped
+    volumes:
+      - whisper-models:/home/ubuntu/.cache/huggingface/hub
+    environment:
+      - WHISPER__COMPUTE_TYPE=int8   # faster on the CPU, hardly any loss in quality
+      - WHISPER__TTL=-1              # keep the model in memory instead of unloading it after 5 min
+      - ENABLE_UI=false              # without the speaches web interface
+      - LOG_LEVEL=info
+EOF
+      fi
+      if [ "${CLAMAV}" = "1" ]; then
+        cat <<'EOF'
+  # Virus check of attached files (CLAMAV_ADDRESS); loads its signatures for a few minutes after the start
+  clamav:
+    image: __CLAMAV_IMAGE__
+    container_name: mindsift-clamav
+    restart: unless-stopped
+    volumes:
+      - clamav-db:/var/lib/clamav
+EOF
+      fi
+      if [ "${WHISPER}" = "1" ] || [ "${CLAMAV}" = "1" ]; then
+        echo "volumes:"
+        if [ "${WHISPER}" = "1" ]; then echo "  whisper-models:"; fi
+        if [ "${CLAMAV}" = "1" ]; then echo "  clamav-db:"; fi
+      fi
+      if [ -n "${PROXY_NETWORK}" ]; then
+        echo "networks:"
+        echo "  proxy:"
+        echo "    external: true"
+        echo "    name: ${PROXY_NETWORK}"
+      fi
+    } | sed -e "s#__WHISPER_IMAGE__#${WHISPER_IMAGE}#" -e "s#__CLAMAV_IMAGE__#${CLAMAV_IMAGE}#" >docker-compose.override.yml
+  fi
 }
 
 # set_env <key> <value>: sets the key in .env, also when it is only there as a comment. umask 077: the
@@ -71,8 +134,22 @@ if [ -f data/mindsift.db ]; then HAD_DATA=1; fi
 if [ -f .env ]; then
   UPDATING=1
   # Running the script again updates docker-compose.yml and keeps your settings
-  echo "ℹ️  Existing installation found: .env and docker-compose.override.yml stay as they are."
+  echo "ℹ️  Existing installation found: .env and your data stay as they are."
   BASE_URL=$(sed -n 's/^BASE_URL=//p' .env | head -n1)
+  # The override this script wrote earlier: written anew with the images recommended now (Whisper, ClamAV);
+  # one changed by hand (its first line is gone) stays as it is
+  if [ -f docker-compose.override.yml ] && head -n1 docker-compose.override.yml | grep -q '^# Written by install.sh'; then
+    WHISPER=0; CLAMAV=0
+    if grep -q '^  whisper:' docker-compose.override.yml; then WHISPER=1; fi
+    if grep -q '^  clamav:' docker-compose.override.yml; then CLAMAV=1; fi
+    PROXY_NETWORK=$(awk '/^networks:/{n=1;next} n&&/^    name:/{print $2;exit}' docker-compose.override.yml)
+    before=$(grep -E '^    image:' docker-compose.override.yml || true)
+    write_override
+    after=$(grep -E '^    image:' docker-compose.override.yml || true)
+    if [ "${before}" != "${after}" ]; then echo "🔄 docker-compose.override.yml now uses the recommended images:" && echo "${after}"; fi
+  elif [ -f docker-compose.override.yml ]; then
+    echo "ℹ️  docker-compose.override.yml was changed by hand and stays as it is; recommended images: ${WHISPER_IMAGE}, ${CLAMAV_IMAGE}"
+  fi
 else
   curl -fsSL "${REPO_RAW_URL}/.env.example" -o .env
   chmod 600 .env
@@ -223,57 +300,7 @@ else
     set_env STT_DEFAULT_MODEL "${STT_MODEL}"
   fi
 
-  # Additions to docker-compose.yml; that file is replaced on updates, this one stays
-  if [ "${WHISPER}" = "1" ] || [ "${CLAMAV}" = "1" ] || [ -n "${PROXY_NETWORK}" ]; then
-    {
-      echo "# Written by install.sh: your additions to docker-compose.yml (which updates may replace)."
-      echo "services:"
-      if [ -n "${PROXY_NETWORK}" ]; then
-        echo "  mindsift:"
-        echo "    networks:"
-        echo "      - default"
-        echo "      - proxy"
-      fi
-      if [ "${WHISPER}" = "1" ]; then
-        cat <<'EOF'
-  # Speech recognition; MindSift loads the model into the volume on the first start
-  whisper:
-    image: ghcr.io/speaches-ai/speaches:0.8.3-cpu
-    container_name: mindsift-whisper
-    restart: unless-stopped
-    volumes:
-      - whisper-models:/home/ubuntu/.cache/huggingface/hub
-    environment:
-      - WHISPER__COMPUTE_TYPE=int8   # faster on the CPU, hardly any loss in quality
-      - WHISPER__TTL=-1              # keep the model in memory instead of unloading it after 5 min
-      - ENABLE_UI=false              # without the speaches web interface
-      - LOG_LEVEL=info
-EOF
-      fi
-      if [ "${CLAMAV}" = "1" ]; then
-        cat <<'EOF'
-  # Virus check of attached files (CLAMAV_ADDRESS); loads its signatures for a few minutes after the start
-  clamav:
-    image: clamav/clamav:1.4.4
-    container_name: mindsift-clamav
-    restart: unless-stopped
-    volumes:
-      - clamav-db:/var/lib/clamav
-EOF
-      fi
-      if [ "${WHISPER}" = "1" ] || [ "${CLAMAV}" = "1" ]; then
-        echo "volumes:"
-        if [ "${WHISPER}" = "1" ]; then echo "  whisper-models:"; fi
-        if [ "${CLAMAV}" = "1" ]; then echo "  clamav-db:"; fi
-      fi
-      if [ -n "${PROXY_NETWORK}" ]; then
-        echo "networks:"
-        echo "  proxy:"
-        echo "    external: true"
-        echo "    name: ${PROXY_NETWORK}"
-      fi
-    } >docker-compose.override.yml
-  fi
+  write_override
 fi
 
 # compose up alone keeps an image it already has; on an update it should start the latest one

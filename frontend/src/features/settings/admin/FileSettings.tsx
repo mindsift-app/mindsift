@@ -80,6 +80,14 @@ export function FileSettings({
                 : t('server.clamavUnreachable')}
             {clamav.configured && clamav.pending > 0 && ` ${t('server.clamavPending', { count: clamav.pending })}`}
           </p>
+          {clamav.outdated && (
+            <p className="text-[11px] mt-0.5 text-status-warn" data-admin-clamav-outdated>
+              {t('server.clamavOutdated', { image: clamav.recommended })}
+            </p>
+          )}
+          {clamav.signaturesOld && (
+            <p className="text-[11px] mt-0.5 text-status-warn">{t('server.clamavSignaturesOld', { date: clamav.signaturesDate })}</p>
+          )}
         </div>
       )}
     </SettingsCard>

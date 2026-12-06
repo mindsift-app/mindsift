@@ -145,6 +145,7 @@ func NewServer(cfg *config.Config, store *storage.Store, wsHub *ws.Hub, staticFS
 	// Virus check of attached files (clamav.go); without CLAMAV_ADDRESS waiting files are let go
 	if srv.scanEnabled() {
 		srv.background(srv.runAttachmentScans)
+		srv.background(srv.startCompanionCheck) // ClamAV older than recommended or old signatures: a notice for admins (companions.go)
 	} else {
 		srv.releasePendingScans()
 	}

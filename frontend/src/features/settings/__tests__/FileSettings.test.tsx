@@ -48,4 +48,11 @@ describe('FileSettings (files attached to notes for the whole server)', () => {
     render(<FileSettings settings={base} onSave={() => {}} />);
     expect(await screen.findByText(/nicht erreichbar/)).toBeTruthy();
   });
+
+  it('warns when clamd is older than recommended or its signatures are old', async () => {
+    clamav.status = { configured: true, reachable: true, version: 'ClamAV 1.3.2', pending: 0, recommended: 'clamav/clamav:1.4', outdated: true, signaturesOld: true, signaturesDate: '2026-11-02' };
+    render(<FileSettings settings={base} onSave={() => {}} />);
+    expect(await screen.findByText(/Älter als empfohlen \(clamav\/clamav:1.4\)/)).toBeTruthy();
+    expect(screen.getByText('Signaturen vom 2026-11-02 – freshclam aktualisiert sie nicht.')).toBeTruthy();
+  });
 });

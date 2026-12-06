@@ -148,7 +148,7 @@ services:
   # clamd.conf for larger attachments, larger files are deleted unchecked. No port to the outside needed.
   #
   # clamav:
-  #   image: clamav/clamav:1.4.4
+  #   image: clamav/clamav:1.4     # ClamAV's LTS line: patches come with every pull
   #   container_name: mindsift-clamav
   #   restart: unless-stopped
   #   volumes:
