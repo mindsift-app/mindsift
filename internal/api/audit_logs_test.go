@@ -88,13 +88,3 @@ func TestErrorAnswersHideInternals(t *testing.T) {
 		t.Errorf("HTTP status: %q", got)
 	}
 }
-
-// A password typed into the name field must not land in the log (SA-17)
-func TestMaskLogin(t *testing.T) {
-	t.Parallel()
-	for in, want := range map[string]string{"geheim123!": "ge***", "a": "a***", "anna@example.com": maskEmail("anna@example.com")} {
-		if got := maskLogin(in); got != want {
-			t.Errorf("maskLogin(%q) = %q, want %q", in, got, want)
-		}
-	}
-}

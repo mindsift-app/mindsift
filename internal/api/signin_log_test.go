@@ -97,17 +97,21 @@ func TestSignInLogPassword(t *testing.T) {
 		t.Errorf("ip must come before login: %q", line)
 	}
 
-	// Unknown name: only its start, the rest could be a password typed into the wrong field
+	// Unknown name: as typed, so guessed names show up
 	if code := login("MeinPasswort123", "egal-egal-1", "203.0.113.21", ""); code != http.StatusUnauthorized {
 		t.Fatalf("unknown name: %d", code)
 	}
-	oneLine(t, log, []string{`msg="Sign-in failed" ip=203.0.113.21 reason=unknown_account method=password login=Me***`}, "MeinPasswort123", "egal-egal-1")
+	oneLine(t, log, []string{`msg="Sign-in failed" ip=203.0.113.21 reason=unknown_account method=password login=MeinPasswort123`}, "egal-egal-1")
 
 	// A forged line in the name stays inside the one line
 	if code := login("x\nlevel=INFO msg=\"Signed in\" ip=6.6.6.6", "egal-egal-1", "203.0.113.22", ""); code != http.StatusUnauthorized {
 		t.Fatalf("forged name: %d", code)
 	}
-	oneLine(t, log, []string{"reason=unknown_account", "ip=203.0.113.22"}, "6.6.6.6")
+	// (quoted as typed, its line break replaced; the real address comes first)
+	forged := oneLine(t, log, []string{"reason=unknown_account", "ip=203.0.113.22", `login="x?level=INFO`}, "\n")
+	if strings.Index(forged, "ip=203.0.113.22") > strings.Index(forged, "6.6.6.6") {
+		t.Errorf("the real address must come first: %q", forged)
+	}
 
 	// The client address behind a trusted proxy (TRUSTED_PROXIES, default private)
 	if code := login("protokoll@example.com", "Richtig-Geheim-1", "127.0.0.1", "198.51.100.30"); code != http.StatusOK {

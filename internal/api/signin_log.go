@@ -18,9 +18,10 @@ import (
 // The second step of a sign-in (mfa.go) logs method=password with second_factor=totp|recovery|passkey.
 //	WARN msg="Sign-in failed" ip=<client> reason=<why> method=<how> login=<name> [user_id=<id>]
 //
-// login is the account's username when the attempt named a real account, else the typed name cut down
-// by maskLogin (a password typed into the name field must not land in the log). Passwords, codes and
-// tokens are never logged. ip is the client address as clientIPMiddleware resolved it (TRUSTED_PROXIES).
+// login is the account's username when the attempt named a real account, else the name as typed (cut
+// and cleaned by logSafe), so an administrator sees which names someone guesses (e.g. a pattern like
+// first.last). A password typed into the name field ends up there too; the operator chose that over
+// masking (2026-12-06). Passwords, codes and tokens are never logged. ip is the client address as clientIPMiddleware resolved it (TRUSTED_PROXIES).
 
 // Ways of signing in (method=)
 const (
@@ -80,12 +81,12 @@ func (s *Server) logSignInFailed(r *http.Request, method, reason string, user *d
 	s.signInLogger().Warn("Sign-in failed", append(args, attrs...)...)
 }
 
-// loggedLogin: a typed name that matched no account, as it goes into the log.
+// loggedLogin: a typed name that matched no account, as it goes into the log (in full, cleaned).
 func loggedLogin(typed string) string {
 	if typed == "" {
 		return ""
 	}
-	return logSafe(maskLogin(typed))
+	return logSafe(strings.TrimSpace(typed))
 }
 
 // logSafe cuts a value from outside to maxLoggedLogin characters and replaces control and format

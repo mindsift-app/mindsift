@@ -1139,19 +1139,6 @@ func (s *Server) fillUserPreferences(u *domain.User) {
 	u.TypedRecognition = &typed
 }
 
-// maskLogin: a typed sign-in name as logged. Only its start, so a password typed into the name field
-// by mistake does not end up in the log.
-func maskLogin(login string) string {
-	if strings.Contains(login, "@") {
-		return maskEmail(login)
-	}
-	r := []rune(login)
-	if len(r) > 2 {
-		r = r[:2]
-	}
-	return string(r) + "***"
-}
-
 // maskEmail shows an address only in part ("an***@example.com"): enough to tell it apart, without
 // giving it away to whoever holds the code
 func maskEmail(email string) string {
