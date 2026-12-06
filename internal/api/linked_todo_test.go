@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/mindsift-app/mindsift/internal/clock"
 	"github.com/mindsift-app/mindsift/internal/collab"
 	"github.com/mindsift-app/mindsift/internal/domain"
 	"github.com/mindsift-app/mindsift/internal/storage"
@@ -673,12 +674,15 @@ func TestLinkedTodoTaskMoveDeleteRestore(t *testing.T) {
 // occurrence is created, with the assignees; unticked again, it goes while untouched.
 func TestLinkedTodoRecurringTickedInNote(t *testing.T) {
 	f := newLinkedFixture(t)
-	f.patch(t, f.ownerTok, map[string]any{"recurrence": "weekly", "dueDate": "2026-11-20"})
+	// Due in the future: the next occurrence follows the due date (a past one would skip to after today)
+	start := clock.Now().AddDate(0, 0, 3)
+	due, nextDue := start.Format("2006-01-02"), start.AddDate(0, 0, 7).Format("2006-01-02")
+	f.patch(t, f.ownerTok, map[string]any{"recurrence": "weekly", "dueDate": due})
 
 	f.edit(t, checkOp(f.main, true))
 	f.ownerWS.waitTask(t, "TASK_UPDATED", f.taskID, func(th *domain.Thought) bool { return th.IsCompleted })
 	next := f.memberWS.waitTask(t, "TASK_CREATED", "", func(th *domain.Thought) bool { return th.ID != f.taskID })
-	if next.Content != "Fenster putzen" || next.IsCompleted || next.DueDate != "2026-11-27" || next.TaskListID != f.listID {
+	if next.Content != "Fenster putzen" || next.IsCompleted || next.DueDate != nextDue || next.TaskListID != f.listID {
 		t.Fatalf("next occurrence: %+v", next)
 	}
 	if !sameSet(f.taskOf(t, next.ID).Assignees, f.assignees) {
