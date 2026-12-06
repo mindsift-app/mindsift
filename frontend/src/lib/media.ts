@@ -157,6 +157,21 @@ export async function downloadAttachment(id: string, name: string): Promise<void
   saveBlob(await res.blob(), name || 'datei');
 }
 
+/** The first lines of an attached file as text (preview under its bullet); text false: no preview. */
+export interface AttachmentPreview {
+  text: boolean;
+  lines?: string[];
+  more?: boolean;
+}
+
+export async function attachmentPreview(id: string, lines: number): Promise<AttachmentPreview> {
+  const pub = publicMediaRequest(id);
+  const path = `${pub ? pub.path : `/api/v1/media/${encodeURIComponent(id)}`}/preview?lines=${lines}`;
+  const res = pub ? await fetch(path, { headers: pub.headers }) : await requestRaw(path, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()) as AttachmentPreview;
+}
+
 /** The virus check of an attached file (CLAMAV_ADDRESS): '' downloadable, 'pending' while clamd has not
  *  checked it, 'infected' or 'failed' once the server deleted it; detail names the virus. */
 export interface AttachmentStatus {

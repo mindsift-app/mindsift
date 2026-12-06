@@ -945,6 +945,28 @@ body {
     color: var(--code-keyword);
   }
 
+  /* Log files (Prism's log grammar): the level of a line stands out */
+  .token.level.error,
+  .token.level.fatal,
+  .token.exception {
+    color: var(--color-danger);
+    font-weight: 600;
+  }
+  .token.level.warning {
+    color: var(--color-warning);
+    font-weight: 600;
+  }
+  .token.level.info,
+  .token.level.debug,
+  .token.level.trace {
+    color: var(--code-type);
+  }
+  .token.ip-address,
+  .token.mac-address,
+  .token.domain {
+    color: var(--code-property);
+  }
+
   /* The generated utilities, after the component classes above */
   @tailwind utilities;
 

@@ -6,9 +6,12 @@ import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../lib/errorMessage';
 import { Spinner } from '../../components/Spinner';
 import { IndentArrows, OVERLAY_ARROW_BUTTON } from './IndentArrows';
+import { FilePreview } from './FilePreview';
 
 interface FileBlockProps {
   content: string;
+  /** The first lines of a text file under the tile (off per file through the bullet's actions) */
+  preview?: boolean;
   /** Moves the bullet (no text field here to press Tab in) */
   onIndent?: () => void;
   onOutdent?: () => void;
@@ -42,6 +45,7 @@ const SCAN_POLL = 4000;
 // of a virus or because it could not be checked; on a public page the download says so instead.
 export const FileBlock: React.FC<FileBlockProps> = ({
   content,
+  preview = true,
   onIndent,
   onOutdent,
   canIndent = false,
@@ -141,6 +145,7 @@ export const FileBlock: React.FC<FileBlockProps> = ({
           </div>
         )}
       </div>
+      {preview && !pending && !gone && <FilePreview mediaId={ref.id} name={name} onDownload={() => void download()} />}
       {pending && <p className="text-xs text-muted">{t('media.fileScanning')}</p>}
       {scan?.scan === 'infected' && <p className="text-xs text-status-err">{t('media.fileInfected', { virus: scan.detail })}</p>}
       {scan?.scan === 'failed' && <p className="text-xs text-status-err">{t('media.fileUnchecked')}</p>}

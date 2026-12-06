@@ -16,6 +16,8 @@ import {
   AppWindow,
   Monitor,
   Smartphone,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -279,6 +281,8 @@ interface ActionBubbleProps {
   onToText: () => void;
   /** The to-do was linked to the task with this id, or unlinked ('') */
   onTaskLink: (taskId: string) => void;
+  /** An attached file: its text preview off or on again (block.checked: off) */
+  onTogglePreview?: () => void;
   actions: OutlinerActions;
   t: TFunction<'workspace'>;
 }
@@ -287,7 +291,7 @@ interface ActionBubbleProps {
  * Floating actions of a bullet (back to text, enhanced task, link, extract, delete). Next to a table that
  * fills the width it stays left of the table's + and ⋯, so a tap on them never hits it.
  */
-export function actionBubble({ block, canEdit, hasChildren, content, picking, lockedBy, show, bubbleRef, onDrawingActionsEl, onToText, onTaskLink, actions, t }: ActionBubbleProps) {
+export function actionBubble({ block, canEdit, hasChildren, content, picking, lockedBy, show, bubbleRef, onDrawingActionsEl, onToText, onTaskLink, onTogglePreview, actions, t }: ActionBubbleProps) {
   const { docId, onCopyBlockLink, onExtractBlock, onInlineBlock, onDeleteBlock, onOpenTask } = actions;
   // A voice note's player fills the row's width on phones, so its bubble floats above the row (over the gap and
   // the lower edge of the bullet above, or of the title for the first bullet) instead of covering the time bar
@@ -372,6 +376,20 @@ export function actionBubble({ block, canEdit, hasChildren, content, picking, lo
           aria-label={t('block.unlink')}
         >
           <Unlink className="w-3.5 h-3.5" />
+        </button>
+      )}
+
+      {/* An attached file: its text preview off or on for everyone (stored in the bullet) */}
+      {block.type === 'file' && canEdit && onTogglePreview && (
+        <button
+          type="button"
+          onClick={onTogglePreview}
+          className={`${btn} flex items-center justify-center text-faint hover:text-accent rounded-btn transition-colors cursor-pointer`}
+          title={block.checked ? t('media.previewShow') : t('media.previewHide')}
+          aria-label={block.checked ? t('media.previewShow') : t('media.previewHide')}
+          data-file-preview-toggle
+        >
+          {block.checked ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
         </button>
       )}
 
