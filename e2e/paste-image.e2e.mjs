@@ -306,7 +306,11 @@ const main = async () => {
       // Dragging image files onto the note
       await page.getByText(dropTitle, { exact: true }).first().click();
       await page.waitForFunction(() => document.querySelectorAll('[data-outline-block]').length === 3, null, { timeout: 10000 });
-      const shape = async () => (await serverBlocks(admin, dropDoc.id)).map((b) => (b.type === 'image' ? 'image' : `${b.type}:${b.content}`));
+      // An attached file by its name (its id changes every run)
+      const shape = async () =>
+        (await serverBlocks(admin, dropDoc.id)).map((b) =>
+          b.type === 'image' ? 'image' : b.type === 'file' ? `file:${b.content.replace(/\(media:med_[0-9a-f]+\)$/, '')}` : `${b.type}:${b.content}`
+        );
 
       // Onto a bullet with text: the row is outlined while dragging, the image goes below it
       let marked = await dragFile(page, { row: 0 });
@@ -334,14 +338,14 @@ const main = async () => {
         await shape()
       );
 
-      // A file without an image: a hint, nothing else
+      // A file without an image: attached as a file bullet below the bullet (Datei-Anhänge, v0.100.0)
       marked = await dragFile(page, { row: 0, text: true });
-      await page.waitForTimeout(800);
-      const hint = await page.getByText('Nur Bilder lassen sich hineinziehen.').count();
+      await page.waitForFunction(() => document.querySelectorAll('[data-file-block]').length === 1, null, { timeout: 15000 }).catch(() => {});
+      await page.waitForTimeout(1200);
       check(
-        marked === -1 && hint > 0 && (await shape()).length === 4,
-        `${tag}: Datei ohne Bild gibt nur einen Hinweis`,
-        { marked, hint, blocks: await shape() }
+        marked === 0 && (await shape()).join('|') === 'text:Ziel|file:[notiz.txt]|image|image|text:Unten',
+        `${tag}: gezogene Datei ohne Bild wird als Anhang darunter eingefügt`,
+        { marked, blocks: await shape() }
       );
 
       // Onto the title: at the end of the note
@@ -349,7 +353,7 @@ const main = async () => {
       await imagesLoaded(page, 3);
       await page.waitForTimeout(1200);
       check(
-        (await shape()).join('|') === 'text:Ziel|image|image|text:Unten|image',
+        (await shape()).join('|') === 'text:Ziel|file:[notiz.txt]|image|image|text:Unten|image',
         `${tag}: auf den Titel gezogenes Bild kommt ans Ende der Notiz`,
         await shape()
       );
