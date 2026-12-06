@@ -342,8 +342,8 @@ func (s *Store) tagMatchBlocks(tagged map[string][]string) (map[string][]domain.
 
 	type text struct {
 		typ, content, lang, lines string
-		height             int
-		checked, collapsed bool
+		height                    int
+		checked, collapsed        bool
 	}
 	texts := make(map[string]text, len(need))
 	needJSON, _ := json.Marshal(need)

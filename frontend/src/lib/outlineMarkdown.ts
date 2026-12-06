@@ -2,6 +2,13 @@ import type { DocumentBlock } from './types';
 import { maskSecrets } from './secretRef';
 import { DRAWING_FENCE } from './drawing/model';
 import { parseMarkdownTable, serializeMarkdownTable } from './markdownTable';
+import { formatLines, lineRanges, withLinesFragment } from './lineRanges';
+
+// A code fence's opening line: the language, then the marked lines in braces ("```yaml {3-5,12}")
+function fenceInfo(b: DocumentBlock): string {
+  const lines = formatLines(lineRanges(b.lines));
+  return `${b.lang || ''}${lines ? ` {${lines}}` : ''}`;
+}
 
 // Warnings and errors as Obsidian callouts, like the Markdown export of the server
 const CALLOUT_KIND = { warning: 'warning', error: 'failure' } as const;
@@ -32,7 +39,8 @@ export function blocksToMarkdown(blocks: DocumentBlock[], { keepSecretRefs = fal
     else lvl = Math.max(0, lvl - lift);
     const indent = '\t'.repeat(lvl);
     // Hidden values stay hidden on the clipboard
-    const text = (b.content || '').replace(/\r\n/g, '\n');
+    // An attached file's marked lines travel as the link's fragment ([a.log](media:…#L3-L5))
+    const text = (b.type === 'file' ? withLinesFragment(b.content || '', b.lines) : b.content || '').replace(/\r\n/g, '\n');
     const content = keepSecretRefs ? text : maskSecrets(text);
     const oneLine = content.replace(/\n/g, ' ');
     // Soft line breaks continue the list item, aligned under its text
@@ -61,7 +69,7 @@ export function blocksToMarkdown(blocks: DocumentBlock[], { keepSecretRefs = fal
         continue;
       }
       if (b.type === 'code') {
-        out.push('', `\`\`\`${b.lang || ''}`, content, '```', '');
+        out.push('', `\`\`\`${fenceInfo(b)}`, content, '```', '');
         lift = 1;
         continue;
       }
@@ -81,7 +89,7 @@ export function blocksToMarkdown(blocks: DocumentBlock[], { keepSecretRefs = fal
     }
     switch (b.type) {
       case 'code':
-        out.push(`${indent}\`\`\`${b.lang || ''}`, `${indent}${content.replace(/\n/g, `\n${indent}`)}`, `${indent}\`\`\``);
+        out.push(`${indent}\`\`\`${fenceInfo(b)}`, `${indent}${content.replace(/\n/g, `\n${indent}`)}`, `${indent}\`\`\``);
         break;
       case 'table':
         // Indented below the list item it belongs to; Markdown needs the blank lines around a table

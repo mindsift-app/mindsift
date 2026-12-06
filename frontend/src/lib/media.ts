@@ -14,7 +14,9 @@ import { publicMediaRequest } from './publicNote';
 import { repairWebmBlob } from './webmDuration';
 import { saveBlob } from './download';
 
-const MEDIA_RE = /^!?\[((?:[^\]\\]|\\.)*)\]\(media:(med_[0-9a-f]+)\)$/;
+// A link may carry marked lines as its fragment, [log.txt](media:med_x#L3-L5,L12), as copied (the stored
+// content has none: the block's lines hold the marks)
+const MEDIA_RE = /^!?\[((?:[^\]\\]|\\.)*)\]\(media:(med_[0-9a-f]+)(?:#[Ll0-9,-]*)?\)$/;
 
 // The width at the end of the (still escaped) caption: everything before it is plain characters or
 // escaped pairs, so the "|" found is not an escaped one

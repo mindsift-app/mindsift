@@ -187,3 +187,51 @@ func (s *Server) handlePublicMediaPreview(w http.ResponseWriter, r *http.Request
 	}
 	s.servePreview(w, r, m)
 }
+
+// mcpMarkedLinesMax: lines of an attached file the MCP shows under its placeholder at most (all marked
+// ranges together)
+const mcpMarkedLinesMax = 100
+
+// markedFileLines reads the marked lines (Lines text) of the file a bullet of note docID shows, for the
+// MCP: each line with its number ("12: …"), ranges separated by "…". "" when there is nothing to show:
+// no text file, not shown by the note, not (yet) checked for viruses.
+func (s *Server) markedFileLines(docID, content, lines string) string {
+	ref, ok := blockfmt.ParseMediaContent(content)
+	ranges, valid := blockfmt.ParseLines(lines)
+	if !ok || !valid || len(ranges) == 0 {
+		return ""
+	}
+	m, err := s.store.GetMedia(ref.ID)
+	if err != nil || m.Kind != blockfmt.KindFile || m.Scan != "" || !s.store.DocShowsMedia(docID, m.ID) {
+		return ""
+	}
+	f, err := os.Open(s.mediaPath(m))
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	var out []string
+	left := mcpMarkedLinesMax
+	for i, r := range ranges {
+		if left <= 0 {
+			out = append(out, "…")
+			break
+		}
+		if _, err := f.Seek(0, io.SeekStart); err != nil {
+			return ""
+		}
+		want := min(r.To-r.From+1, left, previewMaxLines)
+		p := readPreview(f, m.Size, r.From, want)
+		if !p.Text {
+			return ""
+		}
+		if i > 0 {
+			out = append(out, "…")
+		}
+		for j, l := range p.Lines {
+			out = append(out, strconv.Itoa(r.From+j)+": "+l)
+		}
+		left -= want
+	}
+	return strings.Join(out, "\n")
+}

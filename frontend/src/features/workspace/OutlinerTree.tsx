@@ -480,8 +480,9 @@ export const OutlinerTree = forwardRef<OutlinerTreeHandle, OutlinerTreeProps>(({
         checked: adoptedChecked,
         // A table's lang is its line mode (a code language would not be one)
         ...(adoptedType === 'table' && currentBlock.type !== 'table' ? { lang: '' } : {}),
-        // A pasted code block brings the language of its fence
+        // A pasted code block brings the language of its fence, code and files their marked lines
         ...(line0.type === 'code' ? { lang: line0.lang || '' } : {}),
+        ...(line0.lines ? { lines: line0.lines } : {}),
       };
 
       const newBlocks: DocumentBlock[] = [];
@@ -500,6 +501,7 @@ export const OutlinerTree = forwardRef<OutlinerTreeHandle, OutlinerTreeProps>(({
           checked: p.checked || false,
           content: lineContent,
           ...(p.type === 'code' ? { lang: p.lang || '' } : {}),
+          ...(p.lines ? { lines: p.lines } : {}),
           level: lineLevel,
           collapsed: false,
           position: (currentBlock.position || 1000) + j * 10,
@@ -1006,6 +1008,7 @@ export const OutlinerTree = forwardRef<OutlinerTreeHandle, OutlinerTreeProps>(({
       checked: p.checked || false,
       content: p.content,
       ...(p.type === 'code' ? { lang: p.lang || '' } : {}),
+      ...(p.lines ? { lines: p.lines } : {}),
       level: Math.max(baseLevel, baseLevel + p.indent - parsed[0].indent),
       collapsed: false,
       position: (anchor.position || 1000) + (j + 1) * 10,

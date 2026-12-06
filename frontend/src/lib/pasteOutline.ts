@@ -2,6 +2,7 @@ import type { BlockType } from './types';
 import { DRAWING_FENCE, parseDrawing } from './drawing/model';
 import { isTableStart, parseMarkdownTable, serializeMarkdownTable } from './markdownTable';
 import { codeLanguageOf } from './codeLanguage';
+import { formatLines, parseLines, splitLinesFragment } from './lineRanges';
 
 // Turns pasted (Markdown) text into outline items: headings, todos, bullets, numbered items, dividers,
 // fenced code (a code block with the fence's language; drawings among them), Markdown tables and paragraphs. A blank line ends a paragraph; indentation becomes the nesting level.
@@ -14,6 +15,15 @@ export interface PastedItem {
   indent: number;
   /** A code block's language (the editor's id, or a free name as written) */
   lang?: string;
+  /** Marked lines of a code block ("```yaml {3-5}") or file link ("…#L3-L5") */
+  lines?: string;
+}
+
+// The marked lines in a fence's info string: "yaml {3-5,12}"
+function fenceLines(info: string): string {
+  const m = /\{\s*([\d,\s-]+)\}/.exec(info);
+  const ranges = m ? parseLines(m[1]) : null;
+  return ranges ? formatLines(ranges) : '';
 }
 
 function leadingWidth(line: string): { width: number; rest: string } {
@@ -128,7 +138,8 @@ export function parsePastedLines(lines: string[]): PastedItem[] {
       else items.push({ type: 'text', content: [marker + info, ...lines, ...(closed ? [marker] : [])].join('\n').trimEnd(), indent });
       return;
     }
-    items.push({ type: 'code', content: code, lang: codeLanguageOf(name), indent });
+    const marked = fenceLines(info);
+    items.push({ type: 'code', content: code, lang: codeLanguageOf(name.startsWith('{') ? '' : name), indent, ...(marked ? { lines: marked } : {}) });
   };
 
   for (let li = 0; li < rawLines.length; li++) {
@@ -270,14 +281,16 @@ export function parsePastedLines(lines: string[]): PastedItem[] {
   // copied: it comes back as one; the server checks the reference like any other (mediaGate). Audio and
   // attached files look alike in Markdown: a caption that is a file name with another extension than a
   // recording's was an attachment
-  return items.map((item) =>
-    item.type === 'text' && MEDIA_LINE.test(item.content.trim())
-      ? { ...item, type: mediaLineType(item.content.trim()), content: item.content.trim() }
-      : item,
-  );
+  // An attached file's marked lines come as the link's fragment: they go back into the bullet's lines
+  return items.map((item) => {
+    if (item.type !== 'text' || !MEDIA_LINE.test(item.content.trim())) return item;
+    const { content, lines } = splitLinesFragment(item.content.trim());
+    const type = mediaLineType(content);
+    return { ...item, type, content, ...(type === 'file' && lines ? { lines } : {}) };
+  });
 }
 
-const MEDIA_LINE = /^!?\[(?:[^\]\\]|\\.)*\]\(media:med_[0-9a-f]+\)$/;
+const MEDIA_LINE = /^!?\[(?:[^\]\\]|\\.)*\]\(media:med_[0-9a-f]+(?:#[Ll0-9,-]*)?\)$/;
 const FILE_NAME = /\.([a-z0-9]{1,10})\]\(media:/i;
 const AUDIO_EXT = new Set(['webm', 'ogg', 'oga', 'opus', 'mp3', 'wav', 'm4a', 'aac', 'mp4']);
 

@@ -143,3 +143,20 @@ export function parseLinesFragment(frag: string): string {
   const ranges = parseLines(frag.replace(/L/gi, ''));
   return ranges ? formatLines(ranges) : '';
 }
+
+// The fragment of marked lines at the end of a file link
+const MEDIA_FRAGMENT_RE = /(\(media:med_[0-9a-f]+)#([Ll0-9,-]*)\)$/;
+
+/** Takes the marked lines off a file link ("[a.log](media:id#L3-L5)" → content without them, "3-5"). */
+export function splitLinesFragment(content: string): { content: string; lines: string } {
+  const trimmed = content.trim();
+  const m = MEDIA_FRAGMENT_RE.exec(trimmed);
+  if (!m) return { content, lines: '' };
+  return { content: trimmed.slice(0, m.index) + m[1] + ')', lines: parseLinesFragment(m[2]) };
+}
+
+/** Adds marked lines to a file link as its fragment (copying as Markdown). */
+export function withLinesFragment(content: string, lines: string | undefined): string {
+  const frag = linesFragment(lines);
+  return frag && content.endsWith(')') ? `${content.slice(0, -1)}#${frag})` : content;
+}
