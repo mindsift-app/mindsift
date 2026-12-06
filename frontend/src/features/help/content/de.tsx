@@ -250,6 +250,15 @@ const de: HelpContent = {
             </p>
           </div>
           <div className="pt-2 border-t border-border">
+            <span className="font-semibold text-main block mb-1">Markieren (Textmarker):</span>
+            <p className="text-xs">
+              Markiere Text in einem Punkt und tippe <code className="text-accent font-mono">/</code>: Das Menü für die Auswahl öffnet sich, die Markierung bleibt. <code className="text-accent font-mono">/highlight</code> (auch /markieren) hebt sie farbig hervor, <code className="text-accent font-mono">/bold</code> (/fett) und <code className="text-accent font-mono">/italic</code> (/kursiv) formatieren sie, <code className="text-accent font-mono">/code</code> macht sie zu Inline-Code, <code className="text-accent font-mono">/link</code> zum Linktext. Noch einmal angewendet, nimmt derselbe Befehl die Formatierung wieder weg; Esc schließt das Menü. Ohne Auswahl markiert /highlight den ganzen Punkt, und /code bleibt der Code-Block. Im Text steht die Markierung als <code className="text-accent font-mono">==Text==</code> wie in Obsidian.
+            </p>
+            <p className="text-xs mt-1">
+              In Code-Blöcken und in der Vorschau angehängter Dateien markiert ein Doppelklick (am Handy doppeltes Tippen) auf eine Zeilennummer die ganze Zeile, mit Umschalt einen Bereich; noch ein Doppelklick nimmt die Markierung weg. Alle, die die Notiz sehen, sehen die Markierungen. Eine eingeklappte Dateivorschau beginnt bei der ersten markierten Zeile. „Markierungen entfernen“ in den Aktionen des Punkts nimmt alle weg. Am unteren Rand ziehst du Code und Vorschau höher oder niedriger, ein Doppelklick dort stellt die automatische Höhe wieder her.
+            </p>
+          </div>
+          <div className="pt-2 border-t border-border">
             <span className="font-semibold text-main block mb-1">Blitz-Formatierung beim Schreiben:</span>
             <ul className="space-y-1 text-xs">
               <li><code className="text-accent font-mono">[] </code> oder <code className="text-accent font-mono">[ ] </code> am Zeilenanfang wandelt die Zeile sofort in eine Todo-Checkbox um.</li>

@@ -13,7 +13,11 @@
     "copyTitle": "Copy to the clipboard",
     "copy": "Copy",
     "plain": "Text",
-    "useTyped": "Use “{{name}}” as the language (no highlighting)"
+    "useTyped": "Use “{{name}}” as the language (no highlighting)",
+    "markHint": "Double-click a line number to mark the line, with Shift a range",
+    "resizeHint": "Drag to change the height; double-click: automatic",
+    "tooManyMarks": "At most {{count}} marked ranges per bullet",
+    "clearMarks": "Remove marks"
   },
   "table": {
     "menu": "Table: lines and columns",
@@ -138,7 +142,15 @@
     "secret": "Hide a value (password, token …)",
     "drawing": "Drawing, diagram, mind map",
     "templateName": "template",
-    "template": "Insert the content of a template"
+    "template": "Insert the content of a template",
+    "highlight": "Highlight the whole bullet",
+    "bold": "Write in bold",
+    "italic": "Write in italics",
+    "selHighlight": "Highlight the selection",
+    "selBold": "Selection in bold",
+    "selItalic": "Selection in italics",
+    "selCode": "Selection as inline code",
+    "selLink": "Selection as link text"
   },
   "block": {
     "expand": "Expand sub-bullets (Ctrl+click: all levels)",
@@ -173,7 +185,8 @@
     "pullBack": "Pull note back",
     "delete": "Delete block",
     "badgeTask": "Extended",
-    "badgeSubtask": "Subtask"
+    "badgeSubtask": "Subtask",
+    "chooseSelectionCommand": "For the selection"
   },
   "trash": {
     "back": "Back to the notes",
@@ -417,7 +430,8 @@
     "pasteFailed_other": "{{count}} images not pasted: {{error}}",
     "pasteTooMany": "At most {{max}} images at once, the others were not pasted.",
     "dropOnlyImages": "Only images can be dragged in.",
-    "transcribeDismiss": "Dismiss error"
+    "transcribeDismiss": "Dismiss error",
+    "previewWindow": "Lines {{from}}–{{to}} – download the whole file."
   },
   "journal": {
     "opening": "Opening {{date}}…",

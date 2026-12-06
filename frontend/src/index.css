@@ -135,6 +135,7 @@
   --color-success: var(--color-success);
   --color-warning: var(--color-warning);
   --color-danger: var(--color-danger);
+  --color-highlight: var(--color-highlight);
 
   --border-color-subtle: var(--border-subtle);
   --border-color-strong: var(--border-strong);
@@ -802,6 +803,20 @@ body {
     color: var(--text-main);
   }
 
+  /* Highlighter (--color-highlight): ==marked== text in a bullet and marked lines of a code block or file
+     preview. Translucent, so the text and code colours stay as they are */
+  .mark-highlight {
+    background-color: var(--color-highlight);
+    color: inherit;
+    border-radius: 2px;
+    padding: 0 1px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .line-highlight {
+    background-color: var(--color-highlight);
+  }
+
   /* Modal background overlay */
   .modal-overlay {
     margin: 0 !important;
@@ -855,6 +870,15 @@ body {
   :where(:root:not(.dark)) {
     --color-info: #2563eb;
     --color-purple: #7c3aed;
+  }
+
+  /* Highlighter for themes without one of their own (custom themes made before it existed) */
+  :where(:root) {
+    --color-highlight: rgba(250, 204, 21, 0.26);
+  }
+
+  :where(:root:not(.dark)) {
+    --color-highlight: rgba(250, 204, 21, 0.45);
   }
 
   :where(:root:not(.dark)) {

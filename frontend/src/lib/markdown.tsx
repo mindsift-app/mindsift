@@ -11,6 +11,7 @@ import { MentionChip } from '../components/MentionChip';
  * - **bold** or __bold__
  * - *italic* or _italic_
  * - ~~strikethrough~~
+ * - ==highlighted== (Obsidian's highlighter, in the theme's --color-highlight)
  * - `code`
  * - [label](url)
  * - #hashtag (only when `options.onTagClick` is given), rendered inline as a clickable chip
@@ -29,7 +30,7 @@ export interface InlineMarkdownOptions {
 // Built once for each of the two variants (with or without hashtags) instead of on every call
 const inlineTokenRegex = (withTags: boolean) =>
   new RegExp(
-    '(' + SECRET_REF_SOURCE + '|' + MENTION_REF_SOURCE + '|\\[\\[[^\\]]+\\]\\]|https?:\\/\\/[^\\s<>()\\[\\]]+[^\\s<>()\\[\\].,;:!?"\']|`[^`]+`|\\*\\*[^*]+\\*\\*|__[^_]+__|~~[^~]+~~|\\*[^*]+\\*|_[^_]+_|\\[([^\\]]+)\\]\\(([^)]+)\\)' + (withTags ? '|#[\\p{L}\\p{N}_-]+' : '') + ')',
+    '(' + SECRET_REF_SOURCE + '|' + MENTION_REF_SOURCE + '|\\[\\[[^\\]]+\\]\\]|https?:\\/\\/[^\\s<>()\\[\\]]+[^\\s<>()\\[\\].,;:!?"\']|`[^`]+`|\\*\\*[^*]+\\*\\*|__[^_]+__|~~[^~]+~~|==[^=\\s](?:[^=]*[^=\\s])?==|\\*[^*]+\\*|_[^_]+_|\\[([^\\]]+)\\]\\(([^)]+)\\)' + (withTags ? '|#[\\p{L}\\p{N}_-]+' : '') + ')',
     'gu'
   );
 const INLINE_TOKENS = inlineTokenRegex(false);
@@ -169,6 +170,12 @@ function renderInlineTokens(text: string, options?: InlineMarkdownOptions): Reac
         <em key={key} className="italic text-main/90">
           {renderInlineTokens(token.slice(1, -1), options)}
         </em>
+      );
+    } else if (token.startsWith('==') && token.endsWith('==') && token.length > 4) {
+      elements.push(
+        <mark key={key} className="mark-highlight">
+          {renderInlineTokens(token.slice(2, -2), options)}
+        </mark>
       );
     } else if (token.startsWith('~~') && token.endsWith('~~')) {
       elements.push(

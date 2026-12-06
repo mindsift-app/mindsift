@@ -14,7 +14,9 @@ import { publicMediaRequest } from './publicNote';
 import { repairWebmBlob } from './webmDuration';
 import { saveBlob } from './download';
 
-const MEDIA_RE = /^!?\[((?:[^\]\\]|\\.)*)\]\(media:(med_[0-9a-f]+)\)$/;
+// A link may carry marked lines as its fragment, [log.txt](media:med_x#L3-L5,L12), as copied (the stored
+// content has none: the block's lines hold the marks)
+const MEDIA_RE = /^!?\[((?:[^\]\\]|\\.)*)\]\(media:(med_[0-9a-f]+)(?:#[Ll0-9,-]*)?\)$/;
 
 // The width at the end of the (still escaped) caption: everything before it is plain characters or
 // escaped pairs, so the "|" found is not an escaped one
@@ -160,13 +162,16 @@ export async function downloadAttachment(id: string, name: string): Promise<void
 /** The first lines of an attached file as text (preview under its bullet); text false: no preview. */
 export interface AttachmentPreview {
   text: boolean;
+  /** Number of the first line in lines (1-based; older servers leave it out: 1) */
+  from?: number;
   lines?: string[];
   more?: boolean;
 }
 
-export async function attachmentPreview(id: string, lines: number): Promise<AttachmentPreview> {
+/** lines lines of an attached text file from line from (1-based) on */
+export async function attachmentPreview(id: string, lines: number, from = 1): Promise<AttachmentPreview> {
   const pub = publicMediaRequest(id);
-  const path = `${pub ? pub.path : `/api/v1/media/${encodeURIComponent(id)}`}/preview?lines=${lines}`;
+  const path = `${pub ? pub.path : `/api/v1/media/${encodeURIComponent(id)}`}/preview?lines=${lines}${from > 1 ? `&from=${from}` : ''}`;
   const res = pub ? await fetch(path, { headers: pub.headers }) : await requestRaw(path, { cache: 'no-store' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return (await res.json()) as AttachmentPreview;

@@ -95,7 +95,7 @@ export function diffFlat(d: Doc, blocks: DocumentBlock[], newOpId: () => string)
   list.forEach((b, i) => {
     wanted.add(b.id);
     const parent = parentOf[i];
-    const props = normProps({ checked: b.checked, collapsed: b.collapsed, lang: b.lang });
+    const props = normProps({ checked: b.checked, collapsed: b.collapsed, lang: b.lang, lines: b.lines, height: b.height });
     const cur = d.blocks.get(b.id);
     // A code block keeps no reference to a hidden value: the placeholder goes in with the same step (before
     // the type), so undo brings the reference back with the bullet (codeBlockText in lib/secretRef.ts)
@@ -117,9 +117,19 @@ export function diffFlat(d: Doc, blocks: DocumentBlock[], newOpId: () => string)
     // the type first, then the text (the other way round the server refuses the text)
     const leavesDrawing = cur.type === 'drawing' && b.type !== 'drawing';
     if (!leavesDrawing) setContent();
-    const curProps = normProps({ checked: cur.props.checked, collapsed: cur.props.collapsed, lang: cur.props.lang });
+    const curProps = normProps({
+      checked: cur.props.checked,
+      collapsed: cur.props.collapsed,
+      lang: cur.props.lang,
+      lines: cur.props.lines,
+      height: cur.props.height,
+    });
     if (cur.type !== b.type || !propsEqual(curProps, props)) {
-      push({ kind: 'set_props', blockId: b.id, patch: { type: b.type, checked: !!b.checked, collapsed: !!b.collapsed, lang: b.lang || '' } });
+      push({
+        kind: 'set_props',
+        blockId: b.id,
+        patch: { type: b.type, checked: !!b.checked, collapsed: !!b.collapsed, lang: b.lang || '', lines: b.lines || '', height: b.height || 0 },
+      });
     }
     if (leavesDrawing) setContent();
   });
@@ -146,6 +156,8 @@ export function toDocumentBlocks(
     checked: !!b.props.checked,
     collapsed: !!b.props.collapsed,
     lang: b.props.lang || undefined,
+    lines: b.props.lines || undefined,
+    height: b.props.height || undefined,
     level: b.level,
     position: (i + 1) * 1000,
     taskId: taskLinks?.get(b.id),

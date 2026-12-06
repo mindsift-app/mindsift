@@ -341,12 +341,13 @@ func (s *Store) tagMatchBlocks(tagged map[string][]string) (map[string][]domain.
 	}
 
 	type text struct {
-		typ, content, lang string
-		checked, collapsed bool
+		typ, content, lang, lines string
+		height                    int
+		checked, collapsed        bool
 	}
 	texts := make(map[string]text, len(need))
 	needJSON, _ := json.Marshal(need)
-	rows, err = s.db.Query(`SELECT id, type, content, checked, collapsed, lang FROM blocks
+	rows, err = s.db.Query(`SELECT id, type, content, checked, collapsed, lang, lines, height FROM blocks
 		WHERE id IN (SELECT value FROM json_each(?))`, string(needJSON))
 	if err != nil {
 		return nil, err
@@ -355,7 +356,7 @@ func (s *Store) tagMatchBlocks(tagged map[string][]string) (map[string][]domain.
 		var id string
 		var t text
 		var chk, col int
-		if err := rows.Scan(&id, &t.typ, &t.content, &chk, &col, &t.lang); err != nil {
+		if err := rows.Scan(&id, &t.typ, &t.content, &chk, &col, &t.lang, &t.lines, &t.height); err != nil {
 			_ = rows.Close()
 			return nil, err
 		}
@@ -375,6 +376,7 @@ func (s *Store) tagMatchBlocks(tagged map[string][]string) (map[string][]domain.
 	fill := func(b *domain.DocumentBlock) {
 		t := texts[b.ID]
 		b.Type, b.Content, b.Checked, b.Lang, b.Collapsed = t.typ, t.content, t.checked, t.lang, t.collapsed
+		b.Lines, b.Height = t.lines, t.height
 		if l := links[b.DocumentID]; len(l) > 0 {
 			b.TaskID = l[b.ID]
 			b.SubtaskOf = subLinks[b.DocumentID][b.ID]

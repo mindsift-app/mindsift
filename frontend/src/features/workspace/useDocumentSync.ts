@@ -65,6 +65,8 @@ function sameBlock(x: DocumentBlock, y: DocumentBlock): boolean {
     !!x.checked === !!y.checked &&
     !!x.collapsed === !!y.collapsed &&
     (x.lang || '') === (y.lang || '') &&
+    (x.lines || '') === (y.lines || '') &&
+    (x.height || 0) === (y.height || 0) &&
     (x.taskId || '') === (y.taskId || '') &&
     (x.subtaskOf || '') === (y.subtaskOf || '') &&
     (x.conflictOf || '') === (y.conflictOf || '') &&

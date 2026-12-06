@@ -11,6 +11,8 @@ import { ownClipboardText } from '../../lib/outlineMarkdown';
 import { maskSecrets, secretPlaceholder } from '../../lib/secretRef';
 import codeLanguages from './codeLanguages.json';
 import { isCodeLanguageLabel, resolveLanguageId } from '../../lib/codeLanguage';
+import { lineRanges } from '../../lib/lineRanges';
+import { HeightHandle, LineBands, LineGutter } from './LineMarks';
 
 export { isCodeLanguageLabel, resolveLanguageId };
 
@@ -254,6 +256,10 @@ export interface CodeBlockEditorProps {
   locked?: boolean;
   /** Enter on an empty last line leaves the block: that line goes, a new bullet follows below */
   onExitBelow?: (content: string) => void;
+  /** Marks lines (double click on their numbers); without it the marks only show */
+  onMarkLines?: (from: number, to: number, mark: boolean) => void;
+  /** The height dragged at the bottom edge (0: automatic); without it the edge cannot be dragged */
+  onChangeHeight?: (height: number) => void;
 }
 
 export const CodeBlockEditor: React.FC<CodeBlockEditorProps> = ({
@@ -274,6 +280,8 @@ export const CodeBlockEditor: React.FC<CodeBlockEditorProps> = ({
   canOutdent = false,
   locked = false,
   onExitBelow,
+  onMarkLines,
+  onChangeHeight,
 }) => {
   const { t } = useTranslation('workspace');
   const isControlled = content !== undefined;
@@ -294,6 +302,11 @@ export const CodeBlockEditor: React.FC<CodeBlockEditorProps> = ({
   const localTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const preRef = useRef<HTMLPreElement | null>(null);
   const lineNumbersRef = useRef<HTMLDivElement | null>(null);
+  const bandsRef = useRef<HTMLDivElement | null>(null);
+  const ranges = useMemo(() => lineRanges(block.lines), [block.lines]);
+  // The height while its handle is dragged; else the bullet's (0: as high as the code)
+  const [dragHeight, setDragHeight] = useState<number | null>(null);
+  const fixedHeight = dragHeight ?? block.height ?? 0;
 
   useEffect(() => {
     return () => {
@@ -340,11 +353,15 @@ export const CodeBlockEditor: React.FC<CodeBlockEditorProps> = ({
   const adjustHeight = useCallback(() => {
     const el = localTextareaRef.current;
     if (!el) return;
+    if (fixedHeight > 0) {
+      el.style.height = `${fixedHeight}px`;
+      return;
+    }
     el.style.height = 'auto';
     // A horizontal scrollbar takes its height from the field (then a vertical one appeared too)
     const bar = el.offsetHeight - el.clientHeight;
     el.style.height = `${Math.max(22, el.scrollHeight + bar)}px`;
-  }, []);
+  }, [fixedHeight]);
 
   useLayoutEffect(() => {
     adjustHeight();
@@ -523,6 +540,9 @@ export const CodeBlockEditor: React.FC<CodeBlockEditorProps> = ({
     if (lineNumbersRef.current) {
       lineNumbersRef.current.scrollTop = target.scrollTop;
     }
+    if (bandsRef.current) {
+      bandsRef.current.style.transform = `translateY(${-target.scrollTop}px)`;
+    }
   };
 
   const handleLineNumbersScroll = (e: React.UIEvent<HTMLDivElement>) => {
@@ -532,6 +552,9 @@ export const CodeBlockEditor: React.FC<CodeBlockEditorProps> = ({
     }
     if (preRef.current) {
       preRef.current.scrollTop = target.scrollTop;
+    }
+    if (bandsRef.current) {
+      bandsRef.current.style.transform = `translateY(${-target.scrollTop}px)`;
     }
   };
 
@@ -553,7 +576,7 @@ export const CodeBlockEditor: React.FC<CodeBlockEditorProps> = ({
   const headerControl =
     'min-h-[44px] sm:min-h-0 bg-transparent text-faint hover:text-code-fg focus:text-code-fg font-mono text-[11px] font-medium border border-transparent hover:border-code-fg/20 focus:border-accent rounded-btn py-0.5 outline-hidden';
   return (
-    <div className="group/code relative bg-code rounded-2xl my-0.5 max-w-full overflow-hidden">
+    <div className="group/code group/height relative bg-code rounded-2xl my-0.5 max-w-full overflow-hidden" data-code-lines={block.lines || undefined}>
       {/* Language at the top left; no header bar */}
       <div className="flex items-center gap-0.5 px-1.5 pt-1 text-[11px] font-mono text-faint">
         {/* Phones indent with the bar above the keyboard (MobileOutlineBar): no arrows there, the language
@@ -609,24 +632,21 @@ export const CodeBlockEditor: React.FC<CodeBlockEditorProps> = ({
 
       {/* Live Highlighted Overlay + Textarea with Line Numbers */}
       <div className="flex relative w-full overflow-hidden">
-        {/* Line Numbers Column */}
-        <div
-          ref={lineNumbersRef}
-          aria-hidden="true"
+        {/* Line numbers; a double click on one marks its line */}
+        <LineGutter
+          gutterRef={lineNumbersRef}
           onScroll={handleLineNumbersScroll}
           onWheel={handleLineNumbersWheel}
-          data-testid="code-line-numbers"
-          className="select-none py-2 pl-2.5 pr-2 font-mono text-xs text-faint leading-relaxed text-right shrink-0 overflow-hidden"
-        >
-          {Array.from({ length: lineCount }, (_, i) => (
-            <div key={i + 1} data-line-number={i + 1}>
-              {i + 1}
-            </div>
-          ))}
-        </div>
+          testId="code-line-numbers"
+          count={lineCount}
+          ranges={ranges}
+          onMark={canEdit ? onMarkLines : undefined}
+          className="overflow-hidden"
+        />
 
         {/* Code Content (Overlay + Textarea) */}
         <div className="relative flex-1 min-w-0 overflow-hidden">
+          <LineBands ranges={ranges} count={lineCount} bandsRef={bandsRef} />
           <pre
             ref={preRef}
             aria-hidden="true"
@@ -660,10 +680,19 @@ export const CodeBlockEditor: React.FC<CodeBlockEditorProps> = ({
             onPaste={onTextareaPaste}
             onScroll={handleScroll}
             style={{ caretColor: 'var(--text-code)' }}
-            className="relative block w-full m-0 p-2 font-mono text-xs leading-relaxed whitespace-pre bg-transparent text-transparent caret-code-fg selection:bg-accent/25 selection:text-transparent border-0 focus:outline-hidden focus:ring-0 resize-none overflow-x-auto overflow-y-hidden code-scroll"
+            className={`relative block w-full m-0 p-2 font-mono text-xs leading-relaxed whitespace-pre bg-transparent text-transparent caret-code-fg selection:bg-accent/25 selection:text-transparent border-0 focus:outline-hidden focus:ring-0 resize-none overflow-x-auto code-scroll ${
+              fixedHeight > 0 ? 'overflow-y-auto' : 'overflow-y-hidden'
+            }`}
           />
         </div>
       </div>
+      {canEdit && onChangeHeight && (
+        <HeightHandle
+          getHeight={() => fixedHeight || localTextareaRef.current?.offsetHeight || 120}
+          onDrag={setDragHeight}
+          onDone={(h) => onChangeHeight(h)}
+        />
+      )}
     </div>
   );
 };

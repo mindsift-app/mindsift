@@ -16,6 +16,10 @@ export interface DocumentBlock {
   content: string;
   checked?: boolean;
   lang?: string;
+  /** Marked lines of a code block or file preview ("3-5,12", lib/lineRanges.ts) */
+  lines?: string;
+  /** Height of a code block or file preview in CSS px (missing = automatic) */
+  height?: number;
   level?: number;
   position?: number;
   collapsed?: boolean;

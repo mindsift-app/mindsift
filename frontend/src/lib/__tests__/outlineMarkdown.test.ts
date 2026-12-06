@@ -222,4 +222,20 @@ describe('blocksToClipboard', () => {
     rememberCopied(blocksToClipboard([b('text', 'Eins'), b('text', 'Zwei')]));
     expect(ownClipboardText(clipboard({ text: clip.text }))).toBe('');
   });
+
+  it('carries marked lines in the fence and in a file link, and reads them back', () => {
+    const md = blocksToMarkdown([
+      b('code', 'a: 1\nb: 2\nc: 3', 0, { lang: 'yaml', lines: '2-3' }),
+      b('text', 'Logs'),
+      b('file', '[nginx.log](media:med_ab12)', 1, { lines: '3-5,12' }),
+      b('code', 'x', 1, { lines: '1' }),
+    ]);
+    expect(md).toContain('```yaml {2-3}');
+    expect(md).toContain('[nginx.log](media:med_ab12#L3-L5,L12)');
+    expect(md).toContain('``` {1}');
+    const back = parsePastedLines(md.split('\n'));
+    expect(back.find((i) => i.type === 'code' && i.lang === 'yaml')).toMatchObject({ content: 'a: 1\nb: 2\nc: 3', lines: '2-3' });
+    expect(back.find((i) => i.type === 'file')).toMatchObject({ content: '[nginx.log](media:med_ab12)', lines: '3-5,12' });
+    expect(back.filter((i) => i.type === 'code')[1]).toMatchObject({ content: 'x', lines: '1', lang: '' });
+  });
 });
