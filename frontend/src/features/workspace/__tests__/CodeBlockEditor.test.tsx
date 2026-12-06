@@ -418,4 +418,36 @@ describe('CodeBlockEditor', () => {
     expect(textarea.className).toContain('whitespace-pre');
     expect(pre.className).toContain('whitespace-pre');
   });
+
+  it('marks a line with a double click on its number, stored in the bullet', () => {
+    const { container, updates } = renderOutlinerCodeBlock(makeCodeBlock({ content: 'a\nb\nc' }));
+    const num = (n: number) => container.querySelector(`[data-testid="code-line-numbers"] [data-line-number="${n}"]`)!;
+    fireEvent.click(num(2));
+    fireEvent.click(num(2));
+    expect(updates[updates.length - 1].lines).toBe('2');
+    expect(num(2).getAttribute('data-marked')).toBe('true');
+    expect(container.querySelector('[data-line-band="2-2"]')).toBeTruthy();
+    fireEvent.click(num(3), { shiftKey: true });
+    expect(updates[updates.length - 1].lines).toBe('2-3');
+    // Remove marks in the bullet's actions
+    fireEvent.click(container.querySelector('[data-clear-marks]')!);
+    expect(updates[updates.length - 1].lines).toBe('');
+  });
+
+  it('readers see the marks but cannot set them', () => {
+    const { container, updates } = renderOutlinerCodeBlock(makeCodeBlock({ content: 'a\nb', lines: '1' }), { canEdit: false });
+    const num = container.querySelector('[data-line-number="2"]')!;
+    fireEvent.click(num);
+    fireEvent.click(num);
+    expect(updates).toHaveLength(0);
+    expect(container.querySelector('[data-line-band="1-1"]')).toBeTruthy();
+  });
+
+  it('a fixed height makes the code scroll inside', () => {
+    const { container } = renderOutlinerCodeBlock(makeCodeBlock({ height: 120 }));
+    const textarea = container.querySelector('textarea')!;
+    expect(textarea.style.height).toBe('120px');
+    expect(textarea.className).toContain('overflow-y-auto');
+    expect(container.querySelector('[data-height-handle]')).toBeTruthy();
+  });
 });

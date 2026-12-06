@@ -101,6 +101,7 @@ var migrations = []migration{
 	{74, "Tasks without a due date, link or triage time hold '' instead of NULL", (*Store).migrateThoughtNulls},
 	{75, "Files attached to notes keep their name", (*Store).migrateMediaName},
 	{76, "Virus check of attached files (ClamAV)", (*Store).migrateMediaScan},
+	{77, "Marked lines and a chosen height for code blocks and file previews", (*Store).migrateBlockLines},
 }
 
 // migrationBlockRefs creates block_refs: until it has run (earlier steps that rewrite notes), writing a
@@ -601,4 +602,17 @@ func (s *Store) migrateMediaScan() error {
 		}
 	}
 	return s.execSchemaStatement(`CREATE INDEX IF NOT EXISTS idx_media_scan ON media(scan) WHERE scan = 'pending'`)
+}
+
+// migrateBlockLines is migration 77: a bullet's marked lines (code blocks and the preview of attached
+// files, "3-5,12", see blockfmt.ParseLines) and the height its code or preview was dragged to (CSS px,
+// 0 = automatic).
+func (s *Store) migrateBlockLines() error {
+	if err := s.execSchemaStatement(`ALTER TABLE blocks ADD COLUMN lines TEXT NOT NULL DEFAULT ''`); err != nil {
+		return fmt.Errorf("blocks.lines: %w", err)
+	}
+	if err := s.execSchemaStatement(`ALTER TABLE blocks ADD COLUMN height INTEGER NOT NULL DEFAULT 0`); err != nil {
+		return fmt.Errorf("blocks.height: %w", err)
+	}
+	return nil
 }

@@ -42,6 +42,8 @@ import { bulletKeyAction } from './bulletKeys';
 import { SlashCommand, SlashMenu, slashCommandsFor } from './SlashMenu';
 import { actionBubble, bulletControls, ConflictNotice, LockBadge } from './OutlinerBlockParts';
 import { Spinner } from '../../components/Spinner';
+import { showError } from '../../components/ErrorNotice';
+import { MAX_LINE_RANGES, setLines } from '../../lib/lineRanges';
 
 // How long the action bubble stays after the last mouse move over a bullet
 const BUBBLE_IDLE_MS = 1000;
@@ -1010,6 +1012,17 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
     }, 150);
   });
   const changeTableLines = useLatestCallback((lines: TableLines) => flushDebounce(localContentRef.current, { lang: lines }));
+  // Marked lines of a code block or a file's preview, and the height dragged at their bottom edge (for
+  // everyone, like the text). Marking a file's line shows its preview again.
+  const markLines = useLatestCallback((from: number, to: number, mark: boolean) => {
+    const next = setLines(latestBlockRef.current.lines, from, to, mark);
+    if (next === null) {
+      showError(t('code.tooManyMarks', { count: MAX_LINE_RANGES }));
+      return;
+    }
+    flushDebounce(localContentRef.current, latestBlockRef.current.type === 'file' ? { lines: next, checked: false } : { lines: next });
+  });
+  const changeHeight = useLatestCallback((height: number) => flushDebounce(localContentRef.current, { height }));
   const leaveTable = useLatestCallback((direction: 'up' | 'down') => {
     if (debounceTimerRef.current !== null) flushDebounce(localContentRef.current);
     onNavigateFocusRef.current(block.id, direction);
@@ -1424,6 +1437,10 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
             canIndent={canIndentRow}
             canOutdent={canOutdentRow}
             onFocusChange={(focused) => (focused ? onFocusBlock?.(block.id) : onBlurBlock?.(block.id))}
+            lines={block.lines}
+            onMarkLines={markLines}
+            height={block.height}
+            onChangeHeight={changeHeight}
           />
         ) : block.type === 'audio' ? (
           <AudioBlock
@@ -1570,6 +1587,8 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
               flushDebounce(newContent);
             }}
             onChangeLang={(lang) => flushDebounce(localContent, { lang })}
+            onMarkLines={markLines}
+            onChangeHeight={changeHeight}
             onConvertToText={() => flushDebounce(localContent, { type: 'bullet' })}
             handleFocus={handleFocus}
             handleBlur={handleBlur}
@@ -1766,11 +1785,15 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
         onDrawingActionsEl: setDrawingActionsEl,
         onToText: () => {
           refocusAfterTypeChangeRef.current = true;
-          flushDebounce(localContent, block.type === 'todo' ? { type: 'bullet', checked: false, taskId: '' } : { type: 'bullet', checked: false });
+          flushDebounce(
+            localContent,
+            block.type === 'todo' ? { type: 'bullet', checked: false, taskId: '' } : { type: 'bullet', checked: false, lines: '', height: 0 }
+          );
         },
         onTaskLink: (taskId) => onUpdateBlockRef.current({ ...latestBlockRef.current, content: localContent, taskId, type: 'todo' }, true),
         // A file bullet keeps "preview off" in checked, which it does not use otherwise
         onTogglePreview: () => flushDebounce(localContent, { checked: !block.checked }),
+        onClearMarks: block.lines && (block.type === 'code' || block.type === 'file') ? () => flushDebounce(localContent, { lines: '' }) : undefined,
         t,
         actions,
       })}

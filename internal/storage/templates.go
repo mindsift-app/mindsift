@@ -131,7 +131,7 @@ func (s *Store) TemplateBlocksFor(userID, ref, title, date string) ([]domain.Doc
 		if f.Props.ConflictOf != "" {
 			continue
 		}
-		src = append(src, domain.DocumentBlock{Type: f.Type, Content: f.Content, Lang: f.Props.Lang, Level: f.Level})
+		src = append(src, domain.DocumentBlock{Type: f.Type, Content: f.Content, Lang: f.Props.Lang, Lines: f.Props.Lines, Height: f.Props.Height, Level: f.Level})
 	}
 	return TemplateBlocks(src, title, date), nil
 }
@@ -179,6 +179,8 @@ func TemplateBlocks(src []domain.DocumentBlock, title, date string) []domain.Doc
 			Type:     b.Type,
 			Content:  content,
 			Lang:     b.Lang,
+			Lines:    b.Lines,
+			Height:   b.Height,
 			Level:    max(0, b.Level) - minLevel,
 			Position: float64((i + 1) * 1000),
 		}

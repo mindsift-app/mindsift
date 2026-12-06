@@ -129,7 +129,7 @@ func countTopLevel(flat []collab.FlatBlock) int {
 func toDocumentBlock(b collab.FlatBlock, level int, pos int) domain.DocumentBlock {
 	return domain.DocumentBlock{
 		ID: domain.NewID("blk"), Type: b.Type, Content: b.Content, Level: level, Position: float64(pos + 1),
-		Checked: b.Props.Checked, Collapsed: b.Props.Collapsed, Lang: b.Props.Lang,
+		Checked: b.Props.Checked, Collapsed: b.Props.Collapsed, Lang: b.Props.Lang, Lines: b.Props.Lines, Height: b.Props.Height,
 	}
 }
 
@@ -528,7 +528,7 @@ func (s *Store) MergeDocuments(userID, sourceID, targetID string, a collab.Actor
 			lastKey[parent] = k
 			id := domain.NewID("blk")
 			content, _ := secrets.clean(b.Content)
-			props := collab.Props{Checked: b.Props.Checked, Collapsed: b.Props.Collapsed, Lang: b.Props.Lang}
+			props := collab.Props{Checked: b.Props.Checked, Collapsed: b.Props.Collapsed, Lang: b.Props.Lang, Lines: b.Props.Lines, Height: b.Props.Height}
 			p := parent
 			ops = append(ops, collab.Op{OpID: domain.NewID("op"), Kind: collab.OpInsert, BlockID: id, ParentID: &p, OrderKey: k, Type: b.Type, Content: &content, Props: &props})
 			parents = append(parents, id)
@@ -639,7 +639,7 @@ func (s *Store) MoveBranch(userID, sourceID, blockID, targetID string, a collab.
 			lastKey[parent] = k
 			id := domain.NewID("blk")
 			content, _ := secrets.clean(b.Content)
-			props := collab.Props{Checked: b.Props.Checked, Collapsed: b.Props.Collapsed, Lang: b.Props.Lang}
+			props := collab.Props{Checked: b.Props.Checked, Collapsed: b.Props.Collapsed, Lang: b.Props.Lang, Lines: b.Props.Lines, Height: b.Props.Height}
 			p := parent
 			ops = append(ops, collab.Op{OpID: domain.NewID("op"), Kind: collab.OpInsert, BlockID: id, ParentID: &p, OrderKey: k, Type: b.Type, Content: &content, Props: &props})
 			parents = append(parents, id)

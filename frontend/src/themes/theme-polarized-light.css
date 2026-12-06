@@ -49,6 +49,9 @@
   --bg-warning: rgba(180, 83, 9, 0.10);
   --border-warning: rgba(180, 83, 9, 0.34);
 
+  /* Highlighter: marked lines in code and file previews, ==marked== text (a contrast to the accent) */
+  --color-highlight: rgba(250, 204, 21, 0.45);
+
   /* --- 6. CORNERS (clear & square like Polarized) --- */
   --radius-card: 0px;
   --radius-btn: 2px;

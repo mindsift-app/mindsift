@@ -5,6 +5,16 @@ import type { OutlinerTreeHandle } from './OutlinerTree';
 import { canCollapseView, canExpandView, setViewCollapsed, viewTopAncestor } from './collapseAll';
 import { ensureNonEmptyBlocks } from './useDocumentSync';
 import { useLatestRef } from '../../lib/useLatestRef';
+import { shiftLines } from '../../lib/lineRanges';
+
+// A code block's marked lines move with the user's own edit of its text (in the same change, so the
+// server gets both together). The marks are taken from the bullet as it was: an edit never sets them,
+// and a field that has not rendered the last shift yet would send the old ones.
+function withShiftedLines(prev: DocumentBlock, next: DocumentBlock): DocumentBlock {
+  if (prev.type !== 'code' || next.type !== 'code' || !prev.lines || prev.content === next.content) return next;
+  const lines = shiftLines(prev.lines, prev.content || '', next.content || '');
+  return lines === (next.lines || '') ? next : { ...next, lines };
+}
 
 // Editing the bullets of the note: every change of the outline (typing, new bullets, deleting, moving,
 // expanding and collapsing all) as one own edit for the sync engine (applyLocalBlocks)
@@ -73,7 +83,7 @@ export function useBlockEditing({
   const handleUpdateBlock = useCallback(
     (updatedBlock: DocumentBlock) => {
       if (!canEdit) return;
-      applyLocalBlocks((prev) => prev.map((b) => (b.id === updatedBlock.id ? updatedBlock : b)));
+      applyLocalBlocks((prev) => prev.map((b) => (b.id === updatedBlock.id ? withShiftedLines(b, updatedBlock) : b)));
     },
     [canEdit, applyLocalBlocks]
   );
@@ -85,7 +95,12 @@ export function useBlockEditing({
       for (const b of updatedBlocks) {
         map.set(b.id, b);
       }
-      applyLocalBlocks((prev) => prev.map((b) => map.get(b.id) || b));
+      applyLocalBlocks((prev) =>
+        prev.map((b) => {
+          const next = map.get(b.id);
+          return next ? withShiftedLines(b, next) : b;
+        })
+      );
     },
     [canEdit, applyLocalBlocks]
   );

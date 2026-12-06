@@ -13,6 +13,8 @@ type Props struct {
 	Checked        bool   `json:"checked,omitempty"`
 	Collapsed      bool   `json:"collapsed,omitempty"`
 	Lang           string `json:"lang,omitempty"`
+	Lines          string `json:"lines,omitempty"`      // marked lines of a code block or file preview ("3-5,12", blockfmt)
+	Height         int    `json:"height,omitempty"`     // height of a code block or file preview in CSS px, 0 = automatic
 	ConflictOf     string `json:"conflictOf,omitempty"`     // ID of the block (or "title") this conflict copy belongs to
 	ConflictAuthor string `json:"conflictAuthor,omitempty"` // display name of the author whose text lost
 }

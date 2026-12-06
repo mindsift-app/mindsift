@@ -4,17 +4,18 @@ import { FileBlock } from '../FileBlock';
 import { previewLanguage } from '../FilePreview';
 import { setServerFileSettings } from '../../../lib/media';
 
-const previews = vi.hoisted(() => ({ calls: [] as number[], text: true, downloads: 0 }));
+const previews = vi.hoisted(() => ({ calls: [] as number[], froms: [] as number[], text: true, downloads: 0 }));
 
 vi.mock('../../../lib/media', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../../lib/media')>();
   return {
     ...real,
-    attachmentPreview: async (_id: string, lines: number) => {
+    attachmentPreview: async (_id: string, lines: number, from = 1) => {
       previews.calls.push(lines);
+      previews.froms.push(from);
       if (!previews.text) return { text: false };
       const all = Array.from({ length: 150 }, (_, i) => `Zeile ${i + 1} <b>fett</b>`);
-      return { text: true, lines: all.slice(0, lines), more: true };
+      return { text: true, from, lines: all.slice(from - 1, from - 1 + lines), more: true };
     },
     downloadAttachment: async () => {
       previews.downloads++;
@@ -24,6 +25,7 @@ vi.mock('../../../lib/media', async (importOriginal) => {
 
 beforeEach(() => {
   previews.calls = [];
+  previews.froms = [];
   previews.text = true;
   previews.downloads = 0;
   setServerFileSettings({ enabled: true, limitMB: 25, scan: false });
@@ -65,6 +67,34 @@ describe('file preview (first lines of an attached text file in the file tile)',
     await waitFor(() => expect(previews.calls).toEqual([3]));
     expect(container.querySelector('[data-file-preview]')).toBeNull();
     expect(screen.queryByText('Vorschau')).toBeNull();
+  });
+
+  it('marks a line with a double click on its number, a range with Shift', async () => {
+    const marks: [number, number, boolean][] = [];
+    const { container } = render(
+      <FileBlock content="[notizen.txt](media:med_ab12)" canEdit lines="5" onMarkLines={(a, b, m) => marks.push([a, b, m])} />
+    );
+    // Folded, the preview starts one line above the first mark
+    await waitFor(() => expect(container.querySelector('[data-file-preview="folded"]')).toBeTruthy());
+    expect(previews.froms).toEqual([4]);
+    expect(container.querySelector('[data-line-number="5"]')!.getAttribute('data-marked')).toBe('true');
+    expect(container.querySelector('[data-line-band="5-5"]')).toBeTruthy();
+    const num = (n: number) => container.querySelector(`[data-line-number="${n}"]`)!;
+    fireEvent.click(num(6));
+    expect(marks).toEqual([]); // one click is no mark
+    fireEvent.click(num(6));
+    expect(marks).toEqual([[6, 6, true]]);
+    fireEvent.click(num(4), { shiftKey: true });
+    expect(marks[1]).toEqual([6, 4, true]);
+    fireEvent.click(num(5));
+    fireEvent.click(num(5));
+    expect(marks[2]).toEqual([5, 5, false]);
+  });
+
+  it('shows marks without marking for readers', async () => {
+    const { container } = render(<FileBlock content="[notizen.txt](media:med_ab12)" canEdit={false} lines="1-2" onMarkLines={() => {}} />);
+    await waitFor(() => expect(container.querySelector('[data-line-band="1-2"]')).toBeTruthy());
+    expect(container.querySelector('[data-line-gutter]')!.getAttribute('title')).toBeNull();
   });
 
   it('reads the language from the name', () => {

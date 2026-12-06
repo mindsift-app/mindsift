@@ -298,7 +298,7 @@ func loadCollabDoc(q docQueryer, docID string) (*collab.Doc, int64, error) {
 		return nil, 0, err
 	}
 	rows, err := q.Query(
-		`SELECT id, parent_id, order_key, type, content, checked, collapsed, lang, conflict_of, conflict_author, version, deleted, updated_by
+		`SELECT id, parent_id, order_key, type, content, checked, collapsed, lang, lines, height, conflict_of, conflict_author, version, deleted, updated_by
 		 FROM blocks WHERE document_id = ?`, docID)
 	if err != nil {
 		return nil, 0, err
@@ -307,7 +307,7 @@ func loadCollabDoc(q docQueryer, docID string) (*collab.Doc, int64, error) {
 	for rows.Next() {
 		b := &collab.Block{}
 		var chk, col, del int
-		if err := rows.Scan(&b.ID, &b.ParentID, &b.OrderKey, &b.Type, &b.Content, &chk, &col, &b.Props.Lang,
+		if err := rows.Scan(&b.ID, &b.ParentID, &b.OrderKey, &b.Type, &b.Content, &chk, &col, &b.Props.Lang, &b.Props.Lines, &b.Props.Height,
 			&b.Props.ConflictOf, &b.Props.ConflictAuthor, &b.Version, &del, &b.UpdatedBy); err != nil {
 			return nil, 0, err
 		}
@@ -324,7 +324,8 @@ func flatDocumentBlocks(docID string, d *collab.Doc) []domain.DocumentBlock {
 	for i, f := range flat {
 		out[i] = domain.DocumentBlock{
 			ID: f.ID, DocumentID: docID, Type: f.Type, Content: f.Content, Checked: f.Props.Checked,
-			Lang: f.Props.Lang, Level: f.Level, Position: float64((i + 1) * 1000), Collapsed: f.Props.Collapsed,
+			Lang: f.Props.Lang, Lines: f.Props.Lines, Height: f.Props.Height, Level: f.Level, Position: float64((i + 1) * 1000),
+			Collapsed: f.Props.Collapsed,
 		}
 	}
 	return out
@@ -469,13 +470,13 @@ func persistDocState(tx *sql.Tx, docID string, before, after *collab.Doc, head i
 		ftsCol, ftsVal = ", fts_rowid", ", (SELECT COALESCE(MAX(fts_rowid), 0) + 1 FROM blocks)"
 	}
 	stmt, err := tx.Prepare(`
-		INSERT INTO blocks (id, document_id, parent_id, order_key, type, content, checked, collapsed, lang,
+		INSERT INTO blocks (id, document_id, parent_id, order_key, type, content, checked, collapsed, lang, lines, height,
 		                    conflict_of, conflict_author, version, deleted, deleted_at, updated_by, level, position` + ftsCol + `)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0` + ftsVal + `)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0` + ftsVal + `)
 		ON CONFLICT(id) DO UPDATE SET
 			parent_id = excluded.parent_id, order_key = excluded.order_key, type = excluded.type,
 			content = excluded.content, checked = excluded.checked, collapsed = excluded.collapsed,
-			lang = excluded.lang, conflict_of = excluded.conflict_of, conflict_author = excluded.conflict_author,
+			lang = excluded.lang, lines = excluded.lines, height = excluded.height, conflict_of = excluded.conflict_of, conflict_author = excluded.conflict_author,
 			version = excluded.version, deleted = excluded.deleted, updated_by = excluded.updated_by,
 			deleted_at = CASE WHEN excluded.deleted = 0 THEN '' WHEN blocks.deleted = 1 THEN blocks.deleted_at ELSE excluded.deleted_at END
 		WHERE blocks.document_id = excluded.document_id`)
@@ -494,7 +495,7 @@ func persistDocState(tx *sql.Tx, docID string, before, after *collab.Doc, head i
 			deletedAt = now
 		}
 		if _, err := stmt.Exec(b.ID, docID, b.ParentID, b.OrderKey, b.Type, b.Content, boolInt(b.Props.Checked),
-			boolInt(b.Props.Collapsed), b.Props.Lang, b.Props.ConflictOf, b.Props.ConflictAuthor, b.Version,
+			boolInt(b.Props.Collapsed), b.Props.Lang, b.Props.Lines, b.Props.Height, b.Props.ConflictOf, b.Props.ConflictAuthor, b.Version,
 			boolInt(b.Deleted), deletedAt, b.UpdatedBy); err != nil {
 			return err
 		}
@@ -843,11 +844,12 @@ func legacyOps(d *collab.Doc, blocks []domain.DocumentBlock) []collab.Op {
 	for i, b := range list {
 		wanted[b.ID] = true
 		parent := parentOf[i]
-		patch := &collab.PropsPatch{Type: &list[i].Type, Checked: &list[i].Checked, Collapsed: &list[i].Collapsed, Lang: &list[i].Lang}
+		patch := &collab.PropsPatch{Type: &list[i].Type, Checked: &list[i].Checked, Collapsed: &list[i].Collapsed, Lang: &list[i].Lang,
+			Lines: &list[i].Lines, Height: &list[i].Height}
 		cur, exists := d.Blocks[b.ID]
 		if !exists {
 			content := b.Content
-			props := collab.Props{Checked: b.Checked, Collapsed: b.Collapsed, Lang: b.Lang}
+			props := collab.Props{Checked: b.Checked, Collapsed: b.Collapsed, Lang: b.Lang, Lines: b.Lines, Height: b.Height}
 			newOp(collab.Op{Kind: collab.OpInsert, BlockID: b.ID, ParentID: &parent, OrderKey: keys[i], Type: b.Type, Content: &content, Props: &props})
 			continue
 		}
@@ -861,7 +863,8 @@ func legacyOps(d *collab.Doc, blocks []domain.DocumentBlock) []collab.Op {
 			content := b.Content
 			newOp(collab.Op{Kind: collab.OpSetContent, BlockID: b.ID, BaseVersion: cur.Version, Content: &content})
 		}
-		if cur.Type != b.Type || cur.Props.Checked != b.Checked || cur.Props.Collapsed != b.Collapsed || cur.Props.Lang != b.Lang {
+		if cur.Type != b.Type || cur.Props.Checked != b.Checked || cur.Props.Collapsed != b.Collapsed || cur.Props.Lang != b.Lang ||
+			cur.Props.Lines != b.Lines || cur.Props.Height != b.Height {
 			newOp(collab.Op{Kind: collab.OpSetProps, BlockID: b.ID, Patch: patch})
 		}
 	}

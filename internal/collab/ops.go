@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"unicode/utf8"
 
+	"github.com/mindsift-app/mindsift/internal/blockfmt"
 	"github.com/mindsift-app/mindsift/internal/drawing"
 	"github.com/mindsift-app/mindsift/internal/i18n"
 )
@@ -63,6 +64,8 @@ type PropsPatch struct {
 	Checked   *bool   `json:"checked,omitempty"`
 	Collapsed *bool   `json:"collapsed,omitempty"`
 	Lang      *string `json:"lang,omitempty"`
+	Lines     *string `json:"lines,omitempty"`
+	Height    *int    `json:"height,omitempty"`
 	// ClearConflict removes the conflict marking (after the user accepted or kept a conflict copy)
 	ClearConflict *bool `json:"clearConflict,omitempty"`
 }
@@ -313,6 +316,14 @@ func (ap *applier) apply(op Op) Result {
 		if op.Props != nil {
 			props = *op.Props
 		}
+		lines, ok := blockfmt.NormalizeLines(props.Lines)
+		if !ok {
+			return rejected(op, "invalid_lines")
+		}
+		props.Lines, props.Height = lines, blockfmt.ClampHeight(props.Height)
+		if typ == codeBlockType && props.Lines != "" {
+			props.Lines = blockfmt.ClampLines(props.Lines, blockfmt.CountLines(content))
+		}
 		ap.emit(Effect{Kind: OpInsert, BlockID: op.BlockID, ParentID: parent, OrderKey: op.OrderKey, Type: typ, Content: content, Props: &props, Version: 1})
 		return Result{Status: StatusApplied, Version: 1}
 
@@ -345,6 +356,7 @@ func (ap *applier) apply(op Op) Result {
 		}
 		ap.emit(Effect{Kind: OpSetContent, BlockID: b.ID, Content: content, Version: b.Version + 1})
 		ap.dropFileType(op, b)
+		ap.clampCodeLines(b)
 		return Result{Status: StatusApplied, Version: b.Version}
 
 	case OpSetProps:
@@ -369,11 +381,24 @@ func (ap *applier) apply(op Op) Result {
 			if p.Lang != nil {
 				props.Lang = *p.Lang
 			}
+			if p.Lines != nil {
+				lines, ok := blockfmt.NormalizeLines(*p.Lines)
+				if !ok {
+					return rejected(op, "invalid_lines")
+				}
+				props.Lines = lines
+			}
+			if p.Height != nil {
+				props.Height = blockfmt.ClampHeight(*p.Height)
+			}
 			if p.ClearConflict != nil && *p.ClearConflict {
 				props.ConflictOf, props.ConflictAuthor = "", ""
 			}
 		}
 		wasType := b.Type
+		if typ == codeBlockType && props.Lines != "" {
+			props.Lines = blockfmt.ClampLines(props.Lines, blockfmt.CountLines(b.Content))
+		}
 		if typ != b.Type || props != b.Props {
 			ap.emit(Effect{Kind: OpSetProps, BlockID: b.ID, Type: typ, Props: &props})
 		}
@@ -561,6 +586,19 @@ func (ap *applier) conflictCopy(op Op, b *Block, content string) Result {
 		ap.emit(Effect{Kind: OpInsert, BlockID: id, ParentID: b.ParentID, OrderKey: ap.d.keyAfter(b), Type: typ, Content: content, Props: &props, Version: 1})
 	}
 	return Result{Status: StatusConflict, Version: b.Version, ConflictBlockID: id}
+}
+
+// clampCodeLines drops the marked lines of code block b that its new text no longer has (the editor
+// shifts them itself while the user types; this catches every other way the text changes).
+func (ap *applier) clampCodeLines(b *Block) {
+	if b.Type != codeBlockType || b.Props.Lines == "" {
+		return
+	}
+	if lines := blockfmt.ClampLines(b.Props.Lines, blockfmt.CountLines(b.Content)); lines != b.Props.Lines {
+		props := b.Props
+		props.Lines = lines
+		ap.emit(Effect{Kind: OpSetProps, BlockID: b.ID, Type: b.Type, Props: &props})
+	}
 }
 
 // dropFileType turns a block that showed a file into a plain bullet once a set_content without the

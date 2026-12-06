@@ -22,6 +22,13 @@ interface FileBlockProps {
   canEdit: boolean;
   /** Focus entered or left the block: it counts as the bullet being edited (phone bar, highlight) */
   onFocusChange?: (focused: boolean) => void;
+  /** Marked lines of the preview ("3-5,12") */
+  lines?: string;
+  /** Marks lines of the preview (double click on their numbers); without it they only show */
+  onMarkLines?: (from: number, to: number, mark: boolean) => void;
+  /** Height of the open preview (0: automatic) and storing a dragged one */
+  height?: number;
+  onChangeHeight?: (height: number) => void;
 }
 
 const ARCHIVE = /\.(zip|tar|gz|tgz|bz2|xz|7z|rar|zst)$/i;
@@ -53,6 +60,10 @@ export const FileBlock: React.FC<FileBlockProps> = ({
   locked = false,
   canEdit,
   onFocusChange,
+  lines,
+  onMarkLines,
+  height,
+  onChangeHeight,
 }) => {
   const { t } = useTranslation('workspace');
   const ref = parseMediaContent(content);
@@ -85,7 +96,7 @@ export const FileBlock: React.FC<FileBlockProps> = ({
   // With the virus check, the preview waits until the file was found clean (on a public page the server
   // refuses it until then)
   const checked = !filesScanned() || scan !== null || (mediaId ? publicMediaRequest(mediaId) !== null : false);
-  const previewState = useFilePreview(mediaId, fileName, preview && checked && !pending && !gone);
+  const previewState = useFilePreview(mediaId, fileName, preview && checked && !pending && !gone, lines);
   if (!ref) {
     return <div className="text-xs text-status-err py-1">{t('media.fileBroken', { content })}</div>;
   }
@@ -116,7 +127,10 @@ export const FileBlock: React.FC<FileBlockProps> = ({
       <div className="flex items-start gap-2">
         {/* One frame like a code block: a header with icon, name, "Vorschau", download and the arrow, the
             lines of a text file below it */}
-        <div className={`min-w-0 rounded-2xl overflow-hidden ${shown ? 'flex-1 max-w-2xl bg-code' : 'max-w-md bg-panel border border-border'}`}>
+        <div
+          className={`group/height min-w-0 rounded-2xl overflow-hidden ${shown ? 'flex-1 max-w-2xl bg-code' : 'max-w-md bg-panel border border-border'}`}
+          data-file-lines={lines || undefined}
+        >
           <div className={`flex items-center gap-2 pl-3 pr-1 ${shown ? 'h-10' : 'h-12'}`}>
             {gone ? (
               <ShieldAlert className="w-5 h-5 text-status-err shrink-0" />
@@ -172,7 +186,16 @@ export const FileBlock: React.FC<FileBlockProps> = ({
               )}
             </span>
           </div>
-          {shown && <FilePreviewBody state={previewState} onDownload={() => void download()} />}
+          {shown && (
+            <FilePreviewBody
+              state={previewState}
+              onDownload={() => void download()}
+              marks={lines}
+              onMarkLines={canEdit ? onMarkLines : undefined}
+              height={height}
+              onChangeHeight={canEdit ? onChangeHeight : undefined}
+            />
+          )}
         </div>
         {editable && (onIndent || onOutdent) && (
           <div

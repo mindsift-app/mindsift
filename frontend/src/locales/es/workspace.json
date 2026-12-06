@@ -13,7 +13,11 @@
     "copyTitle": "Copiar al portapapeles",
     "copy": "Copiar",
     "plain": "Texto",
-    "useTyped": "Usar «{{name}}» como lenguaje (sin resaltado)"
+    "useTyped": "Usar «{{name}}» como lenguaje (sin resaltado)",
+    "markHint": "Doble clic en un número de línea marca la línea; con Mayús, un rango",
+    "resizeHint": "Arrastra para cambiar la altura; doble clic: automática",
+    "tooManyMarks": "Como máximo {{count}} rangos marcados por punto",
+    "clearMarks": "Quitar marcas"
   },
   "table": {
     "menu": "Tabla: líneas y columnas",
@@ -417,7 +421,8 @@
     "pasteFailed_other": "{{count}} imágenes no pegadas: {{error}}",
     "pasteTooMany": "Como máximo {{max}} imágenes a la vez, las demás no se han pegado.",
     "dropOnlyImages": "Solo se pueden arrastrar imágenes.",
-    "transcribeDismiss": "Ocultar error"
+    "transcribeDismiss": "Ocultar error",
+    "previewWindow": "Líneas {{from}}–{{to}} – descarga el archivo completo."
   },
   "journal": {
     "opening": "Abriendo {{date}}…",

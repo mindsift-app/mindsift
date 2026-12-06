@@ -13,7 +13,11 @@
     "copyTitle": "In die Zwischenablage kopieren",
     "copy": "Kopieren",
     "plain": "Text",
-    "useTyped": "„{{name}}“ als Sprache (ohne Hervorhebung)"
+    "useTyped": "„{{name}}“ als Sprache (ohne Hervorhebung)",
+    "markHint": "Doppelklick auf eine Zeilennummer markiert die Zeile, mit Umschalt einen Bereich",
+    "resizeHint": "Ziehen, um die Höhe zu ändern; Doppelklick: automatisch",
+    "tooManyMarks": "Höchstens {{count}} markierte Bereiche pro Punkt",
+    "clearMarks": "Markierungen entfernen"
   },
   "table": {
     "menu": "Tabelle: Linien und Spalten",
@@ -414,7 +418,8 @@
     "pasteFailed_other": "{{count}} Bilder nicht eingefügt: {{error}}",
     "pasteTooMany": "Höchstens {{max}} Bilder auf einmal, die übrigen wurden nicht eingefügt.",
     "dropOnlyImages": "Nur Bilder lassen sich hineinziehen.",
-    "transcribeDismiss": "Fehler ausblenden"
+    "transcribeDismiss": "Fehler ausblenden",
+    "previewWindow": "Zeilen {{from}}–{{to}} – die ganze Datei gibt es als Download."
   },
   "journal": {
     "opening": "{{date}} wird geöffnet…",

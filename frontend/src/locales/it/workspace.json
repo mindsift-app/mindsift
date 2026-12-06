@@ -13,7 +13,11 @@
     "copyTitle": "Copia negli appunti",
     "copy": "Copia",
     "plain": "Testo",
-    "useTyped": "Usa «{{name}}» come linguaggio (senza evidenziazione)"
+    "useTyped": "Usa «{{name}}» come linguaggio (senza evidenziazione)",
+    "markHint": "Doppio clic su un numero di riga per evidenziarla, con Maiusc un intervallo",
+    "resizeHint": "Trascina per cambiare l'altezza; doppio clic: automatica",
+    "tooManyMarks": "Al massimo {{count}} intervalli evidenziati per punto",
+    "clearMarks": "Rimuovi evidenziazioni"
   },
   "table": {
     "menu": "Tabella: linee e colonne",
@@ -417,7 +421,8 @@
     "pasteFailed_other": "{{count}} immagini non incollate: {{error}}",
     "pasteTooMany": "Al massimo {{max}} immagini alla volta, le altre non sono state incollate.",
     "dropOnlyImages": "Si possono trascinare solo immagini.",
-    "transcribeDismiss": "Nascondi errore"
+    "transcribeDismiss": "Nascondi errore",
+    "previewWindow": "Righe {{from}}–{{to}} – scarica l'intero file."
   },
   "journal": {
     "opening": "Apertura di {{date}}…",
