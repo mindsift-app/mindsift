@@ -91,6 +91,7 @@ else
   fi
 
   WHISPER=0
+  CLAMAV=0
   STT_MODEL=""
   PROXY_NETWORK=""
   ADMIN_NAME=""
@@ -166,7 +167,7 @@ else
 
   if [ "${INTERACTIVE}" = "1" ]; then
     echo ""
-    echo "Two optional questions; just press Enter for a plain install."
+    echo "Three optional questions; just press Enter for a plain install."
     echo ""
     echo "🎙️  Voice input: MindSift can run its own speech recognition (Whisper) next to it, so recordings"
     echo "    stay on this server. Without it, the browser's speech recognition is used."
@@ -179,6 +180,13 @@ else
         2*) STT_MODEL="Systran/faster-whisper-small" ;;
         *) STT_MODEL="deepdml/faster-whisper-large-v3-turbo-ct2" ;;
       esac
+    fi
+
+    echo ""
+    echo "🛡️  File attachments: notes can hold any file (logs, archives, PDFs), on by default. ClamAV can"
+    echo "    check each one for viruses before anyone can download it (about 1 GB RAM)."
+    if yes_no "Check attached files with ClamAV?"; then
+      CLAMAV=1
     fi
 
     echo ""
@@ -207,6 +215,7 @@ else
   fi
 
   if [ -n "${BASE_URL}" ]; then set_env BASE_URL "${BASE_URL}"; fi
+  if [ "${CLAMAV}" = "1" ]; then set_env CLAMAV_ADDRESS "clamav:3310"; fi
 
   if [ "${WHISPER}" = "1" ]; then
     set_env STT_URL "http://whisper:8000"
@@ -215,7 +224,7 @@ else
   fi
 
   # Additions to docker-compose.yml; that file is replaced on updates, this one stays
-  if [ "${WHISPER}" = "1" ] || [ -n "${PROXY_NETWORK}" ]; then
+  if [ "${WHISPER}" = "1" ] || [ "${CLAMAV}" = "1" ] || [ -n "${PROXY_NETWORK}" ]; then
     {
       echo "# Written by install.sh: your additions to docker-compose.yml (which updates may replace)."
       echo "services:"
@@ -239,9 +248,23 @@ else
       - WHISPER__TTL=-1              # keep the model in memory instead of unloading it after 5 min
       - ENABLE_UI=false              # without the speaches web interface
       - LOG_LEVEL=info
-volumes:
-  whisper-models:
 EOF
+      fi
+      if [ "${CLAMAV}" = "1" ]; then
+        cat <<'EOF'
+  # Virus check of attached files (CLAMAV_ADDRESS); loads its signatures for a few minutes after the start
+  clamav:
+    image: clamav/clamav:1.4.4
+    container_name: mindsift-clamav
+    restart: unless-stopped
+    volumes:
+      - clamav-db:/var/lib/clamav
+EOF
+      fi
+      if [ "${WHISPER}" = "1" ] || [ "${CLAMAV}" = "1" ]; then
+        echo "volumes:"
+        if [ "${WHISPER}" = "1" ]; then echo "  whisper-models:"; fi
+        if [ "${CLAMAV}" = "1" ]; then echo "  clamav-db:"; fi
       fi
       if [ -n "${PROXY_NETWORK}" ]; then
         echo "networks:"
@@ -380,5 +403,10 @@ if [ "${WHISPER:-0}" = "1" ]; then
   echo ""
   echo "🎙️  The speech model downloads on the first start; voice input works"
   echo "   once it is there (a few minutes, see: ${COMPOSE_CMD} logs -f whisper)."
+fi
+if [ "${CLAMAV:-0}" = "1" ]; then
+  echo ""
+  echo "🛡️  ClamAV loads its virus signatures on the first start; attached files wait"
+  echo "   until it is ready (a few minutes, see: ${COMPOSE_CMD} logs -f clamav)."
 fi
 echo "============================================="
