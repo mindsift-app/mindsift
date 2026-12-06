@@ -42,6 +42,7 @@ Each theme file is structured into the same groups (the full, commented list is 
 | `--color-success` / `--bg-success` / `--border-success` | `status-ok…` | Done, online, saved | – |
 | `--color-danger` / `--bg-danger` / `--border-danger` | `status-err…` | Errors, delete, urgent | – |
 | `--color-warning` / `--bg-warning` / `--border-warning` | `status-warn…` | Important, warnings, locked | – |
+| `--color-highlight` | `highlight`, `.mark-highlight`, `.line-highlight` | Highlighter: marked lines in code blocks and file previews, `==highlighted==` text. Translucent, a contrast to the accent, so text and code colours stay readable on it (default in `index.css` for custom themes) | – |
 | `--color-info`, `--color-purple` | `tone-blue`, `tone-purple` | Extra Kanban column colours (defaults in `index.css`) | – |
 | `--radius-card`, `--radius-btn`, `--radius-input`, `--radius-checkbox`, `--radius-pill` | `rounded-card` … | Corners | – |
 | `--code-keyword` … `--code-variable` | – | Syntax highlighting (defaults in `index.css`) | – |
