@@ -10,6 +10,7 @@ Versions without a git tag were development states and were never published as a
 
 ### Added
 - Notes can hold attached files: logs, archives, PDFs or any other file. Type `/file` (or `/datei`) in an empty bullet, or simply drag files from your computer into the note; each file becomes its own bullet with its name, and a click downloads it. Files are never opened in the browser, only downloaded, also from a publicly shared note. Backups, the Markdown archive and the import carry them along, and files embedded in an Obsidian vault (such as `![[handbuch.pdf]]`) are now imported as attachments instead of being skipped.
+- Optional virus check of attached files with ClamAV: set `CLAMAV_ADDRESS` to your clamd (there is a commented `clamav` block in `docker-compose.yml`). A new attachment can only be downloaded once ClamAV found it clean; until then its bullet says it is being checked. A file with a virus is deleted and its bullet says so, as does one ClamAV could not check within 30 minutes. Administration → Media shows whether ClamAV answers and which version runs. Images and audio are not checked.
 - Administration → Media has a new card "File attachments": switch attachments on or off (on by default) and set the largest file (default 25 MB). `MEDIA_FILES` and `MEDIA_MAX_FILE_MB` fix both for the whole server; the storage per person counts attachments too.
 
 ### Changed

@@ -180,6 +180,13 @@ export const adminApi = {
     await request<{ deleted: boolean }>(`/api/v1/voice/jobs/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
 
+  /** The virus check of attached files (CLAMAV_ADDRESS): set, clamd answering, its version, files waiting */
+  async adminClamAV(): Promise<{ configured: boolean; reachable: boolean; version?: string; error?: string; pending: number }> {
+    const res = await requestRaw('/api/v1/admin/clamav', { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  },
+
   async adminGetSettings(): Promise<SystemSettings> {
     return request<SystemSettings>('/api/v1/admin/settings');
   },

@@ -171,6 +171,9 @@ func (s *Server) handlePublicMedia(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, storage.ErrMediaNotFound.Error())
 		return
 	}
+	if writeScanRefusal(w, m) {
+		return
+	}
 	f, err := os.Open(s.mediaPath(m))
 	if err != nil {
 		writeError(w, http.StatusNotFound, storage.ErrMediaNotFound.Error())

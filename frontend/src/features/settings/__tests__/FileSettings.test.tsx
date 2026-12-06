@@ -3,6 +3,12 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { FileSettings } from '../admin/FileSettings';
 import { SystemSettings } from '../../../lib/types';
 
+const clamav = vi.hoisted(() => ({ status: { configured: false, reachable: false, pending: 0 } as Record<string, unknown> }));
+vi.mock('../../../lib/api', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../../lib/api')>();
+  return { ...real, api: { ...real.api, adminClamAV: async () => clamav.status } };
+});
+
 const base: SystemSettings = { sharingMode: 'organizations', allowRegistration: false, instanceName: 'MindSift' };
 
 describe('FileSettings (files attached to notes for the whole server)', () => {
@@ -31,5 +37,15 @@ describe('FileSettings (files attached to notes for the whole server)', () => {
     expect((screen.getByRole('spinbutton') as HTMLInputElement).disabled).toBe(true);
     expect(screen.getByText(/MEDIA_FILES/)).toBeTruthy();
     expect(screen.getByText(/MEDIA_MAX_FILE_MB/)).toBeTruthy();
+  });
+
+  it('shows whether the virus check is on and clamd answers', async () => {
+    clamav.status = { configured: true, reachable: true, version: 'ClamAV 1.4.3', pending: 2 };
+    const { unmount } = render(<FileSettings settings={base} onSave={() => {}} />);
+    expect(await screen.findByText('Aktiv: ClamAV 1.4.3 2 Dateien warten.')).toBeTruthy();
+    unmount();
+    clamav.status = { configured: true, reachable: false, pending: 0 };
+    render(<FileSettings settings={base} onSave={() => {}} />);
+    expect(await screen.findByText(/nicht erreichbar/)).toBeTruthy();
   });
 });

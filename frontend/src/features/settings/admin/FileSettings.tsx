@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { api } from '../../../lib/api';
 import { ToggleSwitch } from '../../../components/ToggleSwitch';
 import { NumberField } from '../../../components/NumberField';
 import { SystemSettings } from '../../../lib/types';
@@ -19,6 +21,18 @@ export function FileSettings({
 }) {
   const { t } = useTranslation('settings');
   const enabled = settings.files !== false;
+  // The virus check (CLAMAV_ADDRESS, read only): asked once when the page opens
+  const [clamav, setClamav] = useState<Awaited<ReturnType<typeof api.adminClamAV>> | null>(null);
+  useEffect(() => {
+    let alive = true;
+    api
+      .adminClamAV()
+      .then((st) => alive && setClamav(st))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
   return (
     <SettingsCard
       data-admin-files
@@ -55,6 +69,19 @@ export function FileSettings({
           onCommit={(fileLimitMB) => onSave({ fileLimitMB })}
         />
       </div>
+      {clamav && (
+        <div className="pt-3 border-t border-border" data-admin-clamav>
+          <p className="text-main font-semibold">{t('server.clamav')}</p>
+          <p className={`text-[11px] mt-0.5 ${clamav.configured && !clamav.reachable ? 'text-status-err' : 'text-muted'}`}>
+            {!clamav.configured
+              ? t('server.clamavOff')
+              : clamav.reachable
+                ? t('server.clamavOk', { version: clamav.version || 'ClamAV' })
+                : t('server.clamavUnreachable')}
+            {clamav.configured && clamav.pending > 0 && ` ${t('server.clamavPending', { count: clamav.pending })}`}
+          </p>
+        </div>
+      )}
     </SettingsCard>
   );
 }

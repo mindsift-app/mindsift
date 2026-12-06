@@ -65,7 +65,9 @@ type Server struct {
 	voice             *voiceService // self-hosted speech recognition (voice.go)
 	// transcriptionWake: a new or retried transcription job for the worker (transcription_jobs.go)
 	transcriptionWake chan struct{}
-	metrics           *apiMetrics // what /metrics reports (metrics.go)
+	// scanWake: an attached file waits for the virus check (clamav.go)
+	scanWake chan struct{}
+	metrics  *apiMetrics // what /metrics reports (metrics.go)
 	// oidc: sign-in through an OpenID Connect provider (oidc.go); nil while it is off
 	oidc *oidcService
 	// update: the daily look for a new MindSift release (update.go)
@@ -113,6 +115,7 @@ func NewServer(cfg *config.Config, store *storage.Store, wsHub *ws.Hub, staticFS
 		stop:              make(chan struct{}),
 		backupNudge:       make(chan struct{}, 1),
 		transcriptionWake: make(chan struct{}, 1),
+		scanWake:          make(chan struct{}, 1),
 		now:               time.Now,
 		docLists:          make(chan struct{}, maxDocListsBuilding),
 		stats:             newStatsCache(),
@@ -137,6 +140,12 @@ func NewServer(cfg *config.Config, store *storage.Store, wsHub *ws.Hub, staticFS
 	}
 	// Transcriptions in the background (transcription_jobs.go); idle while there are none
 	srv.background(srv.runTranscriptionJobs)
+	// Virus check of attached files (clamav.go); without CLAMAV_ADDRESS waiting files are let go
+	if srv.scanEnabled() {
+		srv.background(srv.runAttachmentScans)
+	} else {
+		srv.releasePendingScans()
+	}
 	srv.draw = newDrawHub(cfg.DrawLiveMaxMB << 20)
 	srv.update = newUpdateChecker(cfg.AppVersion, store.UpdateCheckState(), func(st updateState) {
 		if b, err := json.Marshal(st); err == nil {
@@ -359,6 +368,7 @@ func (s *Server) Router() http.Handler {
 		r.Get("/api/v1/documents/{id}/secrets/{secretId}", s.handleRevealSecret)
 		r.Put("/api/v1/documents/{id}/secrets/{secretId}", s.handleUpdateSecret)
 		r.Get("/api/v1/media/{id}", s.handleGetMedia)
+		r.Get("/api/v1/media/{id}/status", s.handleMediaStatus)
 		r.Post("/api/v1/documents/{id}/extract", s.handleExtractBranch)
 		r.Post("/api/v1/tasks/{id}/watch", s.handleWatchTask)
 		r.Delete("/api/v1/tasks/{id}/watch", s.handleWatchTask)
@@ -592,6 +602,7 @@ func (s *Server) Router() http.Handler {
 			r.Put("/api/v1/admin/users/{id}/password", s.notInDemo(s.handleAdminResetPassword))
 			r.Post("/api/v1/admin/users/{id}/mfa/reset", s.notInDemo(s.handleAdminResetMFA))
 			r.Get("/api/v1/admin/settings", s.handleAdminGetSettings)
+			r.Get("/api/v1/admin/clamav", s.handleAdminClamAV)
 			// The wizard's instance settings after an admin from ADMIN_USER (initial_admin.go)
 			r.Post("/api/v1/admin/setup", s.notInDemo(s.handleFinishSetup))
 			r.Get("/api/v1/admin/setup/status", s.handleSetupStatus)

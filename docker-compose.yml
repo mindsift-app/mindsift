@@ -95,6 +95,8 @@ services:
       - MEDIA_MAX_AUDIO_MB=${MEDIA_MAX_AUDIO_MB:-}
       - MEDIA_FILES=${MEDIA_FILES:-}
       - MEDIA_MAX_FILE_MB=${MEDIA_MAX_FILE_MB:-}
+      # Virus check of attached files through clamd (see the "clamav" block below)
+      - CLAMAV_ADDRESS=${CLAMAV_ADDRESS:-}
       - MEDIA_QUOTA_MB=${MEDIA_QUOTA_MB:-}
       - MEDIA_DEMO_MAX_MB=${MEDIA_DEMO_MAX_MB:-3}
       # Speech recognition
@@ -134,3 +136,19 @@ services:
   #     - WHISPER__TTL=-1              # keep the model in memory instead of unloading it after 5 min
   #     - ENABLE_UI=false              # without the speaches web interface
   #     - LOG_LEVEL=info
+
+  # Optional: virus check of attached files (ClamAV). By hand:
+  #   1. remove the hashes in front of the "clamav" block below
+  #   2. set in .env:  CLAMAV_ADDRESS=clamav:3310
+  #   3. docker compose up -d
+  # Until clamd has checked a file nobody can download it; a file with a virus is deleted. clamd needs
+  # about 1–1.5 GB RAM and loads its signatures for a few minutes after the start (files wait meanwhile).
+  # clamd checks files up to its StreamMaxLength (25 MB by default, as MEDIA_MAX_FILE_MB); raise it in
+  # clamd.conf for larger attachments, larger files are deleted unchecked. No port to the outside needed.
+  #
+  # clamav:
+  #   image: clamav/clamav:1.4.3
+  #   container_name: mindsift-clamav
+  #   restart: unless-stopped
+  #   volumes:
+  #     - ./clamav:/var/lib/clamav   # signatures, kept across restarts

@@ -148,9 +148,26 @@ export function uploadAttachment(docId: string, file: Blob, filename: string): P
 export async function downloadAttachment(id: string, name: string): Promise<void> {
   const pub = publicMediaRequest(id);
   const path = pub ? pub.path : `/api/v1/media/${encodeURIComponent(id)}`;
-  const res = pub ? await fetch(path, { headers: pub.headers }) : await requestRaw(path, { cache: 'default' });
-  if (!res.ok) throw new Error(res.status === 404 ? i18n.t('common:media.notFound') : `HTTP ${res.status}`);
+  const res = pub ? await fetch(path, { headers: pub.headers }) : await requestRaw(path, { cache: 'no-store' });
+  if (!res.ok) {
+    // The virus check (409 while it runs, 410 once the file was deleted) explains itself
+    const data = await res.json().catch(() => ({}));
+    throw new Error(res.status === 404 ? i18n.t('common:media.notFound') : data.error || `HTTP ${res.status}`);
+  }
   saveBlob(await res.blob(), name || 'datei');
+}
+
+/** The virus check of an attached file (CLAMAV_ADDRESS): '' downloadable, 'pending' while clamd has not
+ *  checked it, 'infected' or 'failed' once the server deleted it; detail names the virus. */
+export interface AttachmentStatus {
+  scan: '' | 'pending' | 'infected' | 'failed';
+  detail: string;
+}
+
+export async function attachmentStatus(id: string): Promise<AttachmentStatus> {
+  const res = await requestRaw(`/api/v1/media/${encodeURIComponent(id)}/status`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()) as AttachmentStatus;
 }
 
 /**
@@ -240,16 +257,25 @@ export function externalImagesAllowed(): boolean {
 export interface FileSettings {
   enabled: boolean;
   limitMB: number;
+  /** Checked for viruses (ClamAV) before they can be downloaded */
+  scan: boolean;
 }
 
-const DEFAULT_FILES: FileSettings = { enabled: true, limitMB: 25 };
+const DEFAULT_FILES: FileSettings = { enabled: true, limitMB: 25, scan: false };
 let serverFiles: FileSettings = DEFAULT_FILES;
 
 export function setServerFileSettings(v: Partial<FileSettings> | undefined | null): void {
   serverFiles = {
     enabled: v?.enabled !== false,
     limitMB: typeof v?.limitMB === 'number' && v.limitMB > 0 ? v.limitMB : DEFAULT_FILES.limitMB,
+    // Kept when only switch and limit are known (after the administration saved them)
+    scan: typeof v?.scan === 'boolean' ? v.scan : serverFiles.scan,
   };
+}
+
+/** Whether attached files are checked for viruses before they can be downloaded. */
+export function filesScanned(): boolean {
+  return serverFiles.scan;
 }
 
 /** Whether files may be attached to notes (else /file is not offered and other files are not taken). */
