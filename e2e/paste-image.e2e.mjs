@@ -103,9 +103,13 @@ async function dragFile(page, { row, title, text = false, drop = true }) {
       };
       fire('dragenter');
       fire('dragover');
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const rows = Array.from(document.querySelectorAll('[data-outline-block]'));
-      const marked = rows.findIndex((r) => r.hasAttribute('data-file-drop'));
+      // The outline comes with the next render; under load (the full run) that can take a few frames
+      const markedRow = () => Array.from(document.querySelectorAll('[data-outline-block]')).findIndex((r) => r.hasAttribute('data-file-drop'));
+      let marked = -1;
+      for (let i = 0; i < 60 && marked < 0; i++) {
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        marked = markedRow();
+      }
       if (drop) fire('drop');
       return marked;
     },
