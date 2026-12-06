@@ -36,19 +36,19 @@
   <screenshots>
     <screenshot type="default">
       <caption>Notes as nested outlines</caption>
-      <image>https://raw.githubusercontent.com/mindsift-app/mindsift/v0.100.0/screenshots/store/notes.png</image>
+      <image>https://raw.githubusercontent.com/mindsift-app/mindsift/v0.101.0/screenshots/store/notes.png</image>
     </screenshot>
     <screenshot>
       <caption>Tasks on a Kanban board</caption>
-      <image>https://raw.githubusercontent.com/mindsift-app/mindsift/v0.100.0/screenshots/store/board.png</image>
+      <image>https://raw.githubusercontent.com/mindsift-app/mindsift/v0.101.0/screenshots/store/board.png</image>
     </screenshot>
     <screenshot>
       <caption>Tasks in the calendar</caption>
-      <image>https://raw.githubusercontent.com/mindsift-app/mindsift/v0.100.0/screenshots/store/calendar.png</image>
+      <image>https://raw.githubusercontent.com/mindsift-app/mindsift/v0.101.0/screenshots/store/calendar.png</image>
     </screenshot>
     <screenshot>
       <caption>A journal for each day</caption>
-      <image>https://raw.githubusercontent.com/mindsift-app/mindsift/v0.100.0/screenshots/store/journal.png</image>
+      <image>https://raw.githubusercontent.com/mindsift-app/mindsift/v0.101.0/screenshots/store/journal.png</image>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1"/>
@@ -74,6 +74,12 @@
     <keyword>outliner</keyword>
   </keywords>
   <releases>
+    <release version="0.101.0" date="2026-12-06" type="stable">
+      <description>
+        <p>Optional ClamAV virus check of attached files, text previews with highlighting, marking lines in code and file previews, highlighted text and slash commands for selected text.</p>
+      </description>
+      <url type="details">https://github.com/mindsift-app/mindsift/releases/tag/v0.101.0</url>
+    </release>
     <release version="0.100.0" date="2026-12-06" type="stable">
       <description>
         <p>Notes can hold attached files (logs, archives, PDFs) as downloads, sign-ins and failed sign-ins go into the server log with address and name, and the demo starts at the notes.</p>
