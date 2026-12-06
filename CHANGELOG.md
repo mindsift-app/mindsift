@@ -8,6 +8,8 @@ Versions without a git tag were development states and were never published as a
 
 ## [Unreleased]
 
+## [0.101.0] - 2026-12-06
+
 ### Added
 - Administrators get a notice in their notifications, and a warning under Administration → Media, when the ClamAV next to MindSift is older than recommended or its virus signatures are more than three days old. Running the install script again writes `docker-compose.override.yml` anew with the recommended images (Whisper pinned to `speaches:0.8.3-cpu`, ClamAV following its LTS line `clamav/clamav:1.4`); an override changed by hand stays as it is.
 - Attached text files show a preview in their tile, like a code block with line numbers: the first three lines, fading out; the arrow in the header or a click shows the first 100 lines, with the log levels, YAML, JSON, shell scripts and other code highlighted by file name. Only text gets a preview, also on public notes, and nothing in it runs. The eye in the bullet's actions switches the preview off for that file (for everyone).
