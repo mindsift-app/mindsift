@@ -95,6 +95,8 @@ func (s *Server) handleAuthStatus(w http.ResponseWriter, r *http.Request) {
 		"audio": s.audioSettings(),
 		// Images in notes: allowed at all, copies from other addresses, the largest one in MB
 		"images": s.imageSettings(),
+		// Files attached to notes: allowed at all, the largest one in MB
+		"files": s.fileSettings(),
 		// Language of the login screen when MindSift does not speak the browser's language
 		"defaultLanguage": s.defaultLanguage(),
 		// Address to enter as connector in claude.ai / ChatGPT (OAuth); empty while OAuth is off

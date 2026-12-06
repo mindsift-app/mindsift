@@ -99,6 +99,7 @@ var migrations = []migration{
 	{72, "Transcriptions done by the server in the background", (*Store).migrateTranscriptions},
 	{73, "Duplicate index on the task list of tasks removed", (*Store).migrateDropTaskListIndex},
 	{74, "Tasks without a due date, link or triage time hold '' instead of NULL", (*Store).migrateThoughtNulls},
+	{75, "Files attached to notes keep their name", (*Store).migrateMediaName},
 }
 
 // migrationBlockRefs creates block_refs: until it has run (earlier steps that rewrite notes), writing a
@@ -577,4 +578,10 @@ func (s *Store) migrateLookupIndexes() error {
 		}
 	}
 	return nil
+}
+
+// migrateMediaName is migration 75: attached files (kind "file") keep the name they were uploaded with,
+// for the download and the extension in backups. Images and recordings leave it empty.
+func (s *Store) migrateMediaName() error {
+	return s.execSchemaStatement(`ALTER TABLE media ADD COLUMN name TEXT NOT NULL DEFAULT ''`)
 }

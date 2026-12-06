@@ -39,15 +39,16 @@ const TABLE = '| Name | Wert |\n| --- | --- |\n| [[Homelab#doc_e2ecopy\\|Link]] 
 // A code block with a language outside the editor's list: copied as a fence with that name
 const CODE = '# SSH von innen\npass in on $int_if proto tcp to port 22';
 
-// A voice note (block type 'audio'): copied as its Markdown link; AUDIO is filled in once the file is uploaded
-const notes = (AUDIO) => ({
+// A voice note (block type 'audio') and an attached file (type 'file'): copied as their Markdown links; AUDIO and
+// FILE are filled in once the files are uploaded
+const notes = (AUDIO, FILE) => ({
   'Callout oben': {
     blocks: [
       ['callout', 'Ein **Hinweis** oben', 0], ['h2', 'Überschrift', 0], ['bullet', 'Erster Punkt mit **fett**', 0], ['bullet', 'Kind mit [[Homelab#doc_e2ecopy|Link]]', 1],
-      ['audio', AUDIO, 1], ['drawing', DRAWING, 0], ['table', TABLE, 0], ['code', CODE, 0, 'OpenBSD-pf'], ['todo', 'Aufgabe', 0],
+      ['audio', AUDIO, 1], ['file', FILE, 1], ['drawing', DRAWING, 0], ['table', TABLE, 0], ['code', CODE, 0, 'OpenBSD-pf'], ['todo', 'Aufgabe', 0],
     ],
     markdown:
-      '> Ein **Hinweis** oben\n\n## Überschrift\n\nErster Punkt mit **fett**\n- Kind mit [[Homelab#doc_e2ecopy|Link]]\n- ' + AUDIO + '\n\n```mindsift-canvas\n' + DRAWING + '\n```\n\n' + TABLE +
+      '> Ein **Hinweis** oben\n\n## Überschrift\n\nErster Punkt mit **fett**\n- Kind mit [[Homelab#doc_e2ecopy|Link]]\n- ' + AUDIO + '\n- ' + FILE + '\n\n```mindsift-canvas\n' + DRAWING + '\n```\n\n' + TABLE +
       '\n\n```OpenBSD-pf\n' + CODE + '\n```\n\n- [ ] Aufgabe',
   },
   'Callout unten, Warnung und Fehler, leerer eingerückter Bullet am Ende': {
@@ -104,7 +105,13 @@ const main = async () => {
     form.append('file', new Blob([silentWav()], { type: 'audio/wav' }), 'sprachnotiz.wav');
     const up = await fetch(`${BASE}/api/v1/documents/${holder.id}/media`, { method: 'POST', headers: { Authorization: `Bearer ${admin}` }, body: form });
     if (!up.ok) throw new Error(`upload: ${up.status} ${await up.text()}`);
-    const NOTES = notes(`[Sprachnotiz](media:${(await up.json()).id})`);
+    const audioId = (await up.json()).id;
+    const fileForm = new FormData();
+    fileForm.append('kind', 'file');
+    fileForm.append('file', new Blob(['2026-12-06 ERROR upstream timed out\n'], { type: 'text/plain' }), 'nginx.log');
+    const fileUp = await fetch(`${BASE}/api/v1/documents/${holder.id}/media`, { method: 'POST', headers: { Authorization: `Bearer ${admin}` }, body: fileForm });
+    if (!fileUp.ok) throw new Error(`attachment upload: ${fileUp.status} ${await fileUp.text()}`);
+    const NOTES = notes(`[Sprachnotiz](media:${audioId})`, `[nginx.log](media:${(await fileUp.json()).id})`);
     for (const engine of [chromium, firefox]) {
       const browser = await engine.launch();
       for (const [noteName, note] of Object.entries(NOTES)) {

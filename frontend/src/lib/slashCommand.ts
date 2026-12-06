@@ -43,7 +43,7 @@ export function removeSlashQuery(text: string, start: number, end: number): { be
 }
 
 // Commands that make the bullet into something else entirely (no text of its own): only in an empty one
-const NEEDS_EMPTY_BULLET = new Set(['divider', 'image', 'audio', 'drawing']);
+const NEEDS_EMPTY_BULLET = new Set(['divider', 'image', 'audio', 'file', 'drawing']);
 
 /**
  * Whether a command fits the bullet's text around the slash (`rest`: the text without the "/query").

@@ -29,10 +29,10 @@ const (
 	// Notes with a bullet (deleted ones too) showing the file: who may read it (MediaReferencedIn)
 	sqlDocsWithMedia = `SELECT DISTINCT document_id FROM block_refs WHERE kind = 'media' AND ref_id = ?`
 	// Files older than the grace time no bullet points to (UnreferencedMedia)
-	sqlUnreferencedMedia = `SELECT id, doc_id, owner_id, kind, mime, size, source_url, created_at FROM media m
+	sqlUnreferencedMedia = `SELECT id, doc_id, owner_id, kind, mime, name, size, source_url, created_at FROM media m
 		WHERE created_at < ? AND NOT EXISTS (SELECT 1 FROM block_refs r WHERE r.kind = 'media' AND r.ref_id = m.id)`
 	// Files shown in a person's own notes (MediaOfUser)
-	sqlMediaOfUser = `SELECT DISTINCT m.id, m.doc_id, m.owner_id, m.kind, m.mime, m.size, m.source_url, m.created_at
+	sqlMediaOfUser = `SELECT DISTINCT m.id, m.doc_id, m.owner_id, m.kind, m.mime, m.name, m.size, m.source_url, m.created_at
 		FROM documents d JOIN block_refs r ON r.document_id = d.id AND r.kind = 'media'
 		JOIN media m ON m.id = r.ref_id WHERE d.user_id = ?`
 	// A live bullet of the note shows the file (DocShowsMedia); arguments media id, note id

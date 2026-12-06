@@ -63,11 +63,11 @@ func (s *Store) writeVault(zw zipEntries, userID string) error {
 		}
 	}
 
-	// Images and recordings go to attachments/, notes link them relative to their folder
+	// Images, recordings and attached files go to attachments/, notes link them relative to their folder
 	attachments := map[string]string{} // media ID -> path in the archive
 	if media, err := s.MediaOfUser(userID); err == nil {
 		for _, m := range media {
-			attachments[m.ID] = importer.VaultAttachmentDir + "/" + m.ID + blockfmt.MediaExt(m.Mime)
+			attachments[m.ID] = importer.VaultAttachmentDir + "/" + m.ArchiveName()
 		}
 	}
 	if err := s.writeMediaFiles(zw, userID, func(m Media) string { return attachments[m.ID] }); err != nil {
@@ -274,7 +274,7 @@ func blocksToVaultMarkdown(blocks []domain.DocumentBlock, attachment func(id str
 				b.Type, b.Lang, content = "code", drawing.Fence, strings.TrimSpace(b.Content)
 			}
 		}
-		if (b.Type == "image" || b.Type == "audio") && attachment != nil {
+		if blockfmt.IsMediaBlock(b.Type) && attachment != nil {
 			if ref, ok := blockfmt.ParseMediaContent(content); ok {
 				if p := attachment(ref.ID); p != "" {
 					// A size set by hand the way Obsidian reads it (and the import takes back)
@@ -479,8 +479,8 @@ func (s *Store) WriteBackupZip(userID string, exp *domain.FullExport, w io.Write
 	return zw.Close()
 }
 
-// writeMediaFiles adds the user's media files to an archive (already compressed formats: stored as is).
-// Files missing on disk are left out.
+// writeMediaFiles adds the user's media files to an archive (images and audio are compressed already and
+// stored as they are; attached files such as logs are packed). Files missing on disk are left out.
 func (s *Store) writeMediaFiles(zw zipEntries, userID string, name func(Media) string) error {
 	media, err := s.MediaOfUser(userID)
 	if err != nil {
@@ -491,7 +491,11 @@ func (s *Store) writeMediaFiles(zw zipEntries, userID string, name func(Media) s
 		if err != nil {
 			continue
 		}
-		dst, err := zw.CreateHeader(&zip.FileHeader{Name: name(m), Method: zip.Store, Modified: parseISO(m.CreatedAt, time.Now())})
+		method := zip.Store
+		if m.Kind == blockfmt.KindFile {
+			method = zip.Deflate
+		}
+		dst, err := zw.CreateHeader(&zip.FileHeader{Name: name(m), Method: method, Modified: parseISO(m.CreatedAt, time.Now())})
 		if err == nil {
 			_, err = io.Copy(dst, src)
 		}

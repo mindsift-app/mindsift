@@ -14,8 +14,9 @@ import (
 	"github.com/mindsift-app/mindsift/internal/i18n"
 )
 
-// Media files of notes (images, audio). The file lies in $DATA_DIR/media/<docID>/<id><ext>; a block
-// points to it through its content, e.g. "![Beschriftung](media:med_…)", so the reference travels with
+// Media files of notes (images, audio, attached files). The file lies in $DATA_DIR/media/<docID>/<id><ext>
+// (attached files always .bin, whatever their name); a block points to it through its content, e.g.
+// "![Beschriftung](media:med_…)" or "[bericht.log](media:med_…)", so the reference travels with
 // the normal note sync, undo and conflict handling. A file is kept as long as any block (also deleted
 // ones still in the log or a note in the trash) mentions it; CompactMedia removes the rest.
 
@@ -23,8 +24,9 @@ type Media struct {
 	ID        string `json:"id"`
 	DocID     string `json:"docId"`
 	OwnerID   string `json:"ownerId"`
-	Kind      string `json:"kind"` // image | audio
+	Kind      string `json:"kind"` // image | audio | file
 	Mime      string `json:"mime"`
+	Name      string `json:"name,omitempty"` // an attached file's name as uploaded (for the download)
 	Size      int64  `json:"size"`
 	SourceURL string `json:"sourceUrl,omitempty"` // copied from this address (external image)
 	CreatedAt string `json:"createdAt"`
@@ -34,6 +36,15 @@ var ErrMediaNotFound = errors.New("Datei nicht gefunden")
 
 // MediaRoot is the folder with all media files ("" for in-memory databases).
 func (s *Store) MediaRoot() string { return s.mediaRoot }
+
+// ArchiveName is the file's name in a backup or export: <id><ext>, for an attached file with the
+// extension of its name (only letters and digits, else .bin), so the vault shows "med_….log".
+func (m *Media) ArchiveName() string {
+	if m.Kind == blockfmt.KindFile {
+		return m.ID + blockfmt.AttachmentExt(m.Name)
+	}
+	return m.ID + blockfmt.MediaExt(m.Mime)
+}
 
 // MediaFilePath is where the file of m lies.
 func (s *Store) MediaFilePath(m *Media) string {
@@ -58,14 +69,21 @@ func (s *Store) migrateMedia() error {
 }
 
 func (s *Store) CreateMedia(docID, ownerID, kind, mime string, size int64, sourceURL string) (*Media, error) {
-	return s.createMediaWithID(domain.NewID("med"), docID, ownerID, kind, mime, size, sourceURL)
+	return s.createMediaWithID(domain.NewID("med"), docID, ownerID, kind, mime, "", size, sourceURL)
 }
 
-func (s *Store) createMediaWithID(id, docID, ownerID, kind, mime string, size int64, sourceURL string) (*Media, error) {
-	m := &Media{ID: id, DocID: docID, OwnerID: ownerID, Kind: kind, Mime: mime, Size: size,
+// CreateAttachment records a file attached to a note under its (cleaned) name; its content is never
+// interpreted, it is only ever sent as a download.
+func (s *Store) CreateAttachment(docID, ownerID, name string, size int64) (*Media, error) {
+	return s.createMediaWithID(domain.NewID("med"), docID, ownerID, blockfmt.KindFile, blockfmt.AttachmentMime,
+		blockfmt.CleanFileName(name), size, "")
+}
+
+func (s *Store) createMediaWithID(id, docID, ownerID, kind, mime, name string, size int64, sourceURL string) (*Media, error) {
+	m := &Media{ID: id, DocID: docID, OwnerID: ownerID, Kind: kind, Mime: mime, Name: name, Size: size,
 		SourceURL: sourceURL, CreatedAt: nowUTC()}
-	_, err := s.db.Exec(`INSERT INTO media (id, doc_id, owner_id, kind, mime, size, source_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		m.ID, m.DocID, m.OwnerID, m.Kind, m.Mime, m.Size, m.SourceURL, m.CreatedAt)
+	_, err := s.db.Exec(`INSERT INTO media (id, doc_id, owner_id, kind, mime, name, size, source_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		m.ID, m.DocID, m.OwnerID, m.Kind, m.Mime, m.Name, m.Size, m.SourceURL, m.CreatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -74,8 +92,8 @@ func (s *Store) createMediaWithID(id, docID, ownerID, kind, mime string, size in
 
 func (s *Store) GetMedia(id string) (*Media, error) {
 	var m Media
-	err := s.db.QueryRow(`SELECT id, doc_id, owner_id, kind, mime, size, source_url, created_at FROM media WHERE id = ?`, id).
-		Scan(&m.ID, &m.DocID, &m.OwnerID, &m.Kind, &m.Mime, &m.Size, &m.SourceURL, &m.CreatedAt)
+	err := s.db.QueryRow(`SELECT id, doc_id, owner_id, kind, mime, name, size, source_url, created_at FROM media WHERE id = ?`, id).
+		Scan(&m.ID, &m.DocID, &m.OwnerID, &m.Kind, &m.Mime, &m.Name, &m.Size, &m.SourceURL, &m.CreatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrMediaNotFound
 	}
@@ -175,7 +193,7 @@ func (s *Store) queryMedia(q string, args ...any) ([]Media, error) {
 	var out []Media
 	for rows.Next() {
 		var m Media
-		if err := rows.Scan(&m.ID, &m.DocID, &m.OwnerID, &m.Kind, &m.Mime, &m.Size, &m.SourceURL, &m.CreatedAt); err != nil {
+		if err := rows.Scan(&m.ID, &m.DocID, &m.OwnerID, &m.Kind, &m.Mime, &m.Name, &m.Size, &m.SourceURL, &m.CreatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, m)
@@ -350,14 +368,14 @@ func (g *mediaGate) placeholderFor(ref string) string {
 	return ""
 }
 
-// cleanBlock drops from a bullet what the person may not show; an image or audio bullet that loses its
-// file becomes a plain bullet with the caption.
+// cleanBlock drops from a bullet what the person may not show; an image, audio or file bullet that loses
+// its file becomes a plain bullet with the caption.
 func (g *mediaGate) cleanBlock(typ, content string) (string, string, bool) {
 	out, changed := g.clean(content)
 	if !changed {
 		return typ, content, false
 	}
-	if typ == "image" || typ == "audio" {
+	if blockfmt.IsMediaBlock(typ) {
 		if _, still := blockfmt.ParseMediaContent(out); !still {
 			typ = "bullet"
 		}
@@ -404,7 +422,7 @@ func (g *mediaGate) cleanOps(ops []collab.Op) []collab.Op {
 		if op.Kind == collab.OpInsert {
 			out[i].Type = typ
 		} else if _, still := blockfmt.ParseMediaContent(content); !still {
-			// A changed bullet carries no type: an image or audio bullet left without its file becomes a
+			// A changed bullet carries no type: an image, audio or file bullet left without its file becomes a
 			// plain bullet when the change is applied (collab knows the bullet's type)
 			out[i].FileDropped = true
 		}

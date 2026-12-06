@@ -177,6 +177,12 @@ export interface SystemSettings {
   imageLimitMBConfiguredViaEnv?: boolean;
   mediaQuotaMB?: number;
   mediaQuotaMBConfiguredViaEnv?: boolean;
+  // Files attached to notes (off: no new ones) and the largest one in MB; fixed by MEDIA_FILES /
+  // MEDIA_MAX_FILE_MB
+  files?: boolean;
+  filesConfiguredViaEnv?: boolean;
+  fileLimitMB?: number;
+  fileLimitMBConfiguredViaEnv?: boolean;
   // Language for new accounts and everyone whose browser language the app does not speak
   defaultLanguage?: string;
   // The server's time zone (IANA name, '' = not set: TZ, else UTC) and the zone in effect now (read only)

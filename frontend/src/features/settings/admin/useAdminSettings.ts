@@ -7,7 +7,7 @@ import { DEFAULT_BACKUP_RETENTION_DAYS, DEFAULT_BACKUP_TIME } from '../../../lib
 import { askConfirm } from '../../../components/askConfirm';
 import { errorMessage } from '../../../lib/errorMessage';
 import { setServerLinkPreviews } from '../../../lib/linkPreview';
-import { setServerAudioSettings, setServerImageQuality, setServerImageSettings } from '../../../lib/media';
+import { setServerAudioSettings, setServerFileSettings, setServerImageQuality, setServerImageSettings } from '../../../lib/media';
 
 // The three sharing modes, stricter first; texts in settings:sharing.<id> in the language shown when read
 const sharingMode = (id: SharingMode) => ({
@@ -173,6 +173,10 @@ export function useAdminSettings(currentUser: User, isServerAdmin: boolean) {
           mediaQuotaMB: sys.mediaQuotaMB ?? 0,
           mediaQuotaMBConfiguredViaEnv: Boolean(sys.mediaQuotaMBConfiguredViaEnv),
           audioUploads: sys.audioUploads ?? true,
+          files: sys.files ?? true,
+          filesConfiguredViaEnv: Boolean(sys.filesConfiguredViaEnv),
+          fileLimitMB: sys.fileLimitMB || 25,
+          fileLimitMBConfiguredViaEnv: Boolean(sys.fileLimitMBConfiguredViaEnv),
           legal: sys.legal,
           speech: sys.speech,
           audioUploadsConfiguredViaEnv: Boolean(sys.audioUploadsConfiguredViaEnv),
@@ -556,6 +560,7 @@ export function useAdminSettings(currentUser: User, isServerAdmin: boolean) {
       if (saved.images !== undefined) {
         setServerImageSettings({ enabled: saved.images, external: saved.externalImages, limitMB: saved.imageLimitMB });
       }
+      if (saved.files !== undefined) setServerFileSettings({ enabled: saved.files, limitMB: saved.fileLimitMB });
       if (saved.audioCompression) {
         setServerAudioSettings({ compression: saved.audioCompression, bitrate: saved.audioBitrate, limitMB: saved.audioLimitMB, uploads: saved.audioUploads });
       }

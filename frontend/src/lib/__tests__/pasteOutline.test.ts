@@ -110,4 +110,9 @@ describe('pasted file references', () => {
     expect(items.map((i) => i.type)).toEqual(['image', 'audio', 'text']);
     expect(items[0].content).toBe('![Foto](media:med_ab12)');
   });
+
+  it('come back as attached files when the caption is a file name that is no recording', () => {
+    const items = parsePastedLines(['- [nginx.log](media:med_ab12)', '- [backup.tar.gz](media:med_cd34)', '- [aufnahme.m4a](media:med_ef56)', '- [Besprechung am Montag](media:med_0a0b)']);
+    expect(items.map((i) => i.type)).toEqual(['file', 'file', 'audio', 'audio']);
+  });
 });

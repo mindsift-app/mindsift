@@ -9,7 +9,7 @@ import i18n from '../i18n';
 import { useLatestRef } from '../lib/useLatestRef';
 import { setServerLinkPreviews } from '../lib/linkPreview';
 import { useToast } from '../components/Toast';
-import { setServerAudioSettings, setServerImageQuality, setServerImageSettings } from '../lib/media';
+import { setServerAudioSettings, setServerFileSettings, setServerImageQuality, setServerImageSettings } from '../lib/media';
 import { OWN_ECHO_WINDOW_MS, createStatsScheduler, eventChangesDeck, eventChangesStats } from './realtimeCounters';
 import { createDemoResetWatch } from './demoResetWatch';
 import { onRealtimeMessage, onRealtimeReconnect } from '../lib/realtimeBus';
@@ -258,6 +258,11 @@ export function useSessionBootstrap(onSignedOut: () => void) {
   useEffect(() => {
     setServerImageSettings(authStatus.images);
   }, [authStatus.images]);
+
+  // Whether files may be attached to notes, and how large
+  useEffect(() => {
+    setServerFileSettings(authStatus.files);
+  }, [authStatus.files]);
 
   // The demo database was reset: drop cached answers of the old data, remount the views (they load
   // fresh data), refresh counters and the countdown (unless the reset was noticed through the new deadline,

@@ -18,27 +18,15 @@ import (
 	"github.com/mindsift-app/mindsift/internal/drawing"
 )
 
-// --- Images and recordings ----------------------------------------------------------------------------
+// --- Images, recordings and attached files ----------------------------------------------------------
 
-var importMediaExt = map[string]bool{".png": true, ".jpg": true, ".jpeg": true, ".gif": true, ".webp": true,
-	".webm": true, ".ogg": true, ".oga": true, ".mp3": true, ".wav": true, ".m4a": true, ".aac": true,
-	// Only drawings exported by MindSift (the model is inside); other SVG files stay out
-	".svg": true}
-
-// reportUnusedMedia lists files no note shows (or that are no valid image/recording) as skipped in the
-// preview and drops them from the plan.
+// reportUnusedMedia lists files no note shows as skipped in the preview and drops them from the plan.
 func (p *Plan) reportUnusedMedia() {
 	for _, k := range slices.Sorted(maps.Keys(p.media)) {
 		if p.usedMedia[k] {
 			continue
 		}
-		if head, err := readZipHead(p.media[k]); err != nil {
-			p.Skip(k, "nicht lesbar")
-		} else if _, _, ok := blockfmt.DetectMedia(head, ""); !ok {
-			p.Skip(k, "kein gültiges Bild bzw. keine gültige Aufnahme")
-		} else {
-			p.Skip(k, "wird in keiner Notiz angezeigt")
-		}
+		p.Skip(k, "wird in keiner Notiz angezeigt")
 		delete(p.media, k)
 	}
 	p.usedMedia = nil
@@ -218,11 +206,12 @@ func readZipHead(f *zip.File) ([]byte, error) {
 	return head[:n], nil
 }
 
-// MediaFile is an image or recording of the archive a note shows, under the id its blocks point to. The
-// store records it and copies it to the media folder once the note exists (CopyTo).
+// MediaFile is an image, recording or attached file of the archive a note shows, under the id its blocks
+// point to (Name: an attached file's name). The store records it and copies it to the media folder once
+// the note exists (CopyTo).
 type MediaFile struct {
-	ID, Kind, Mime string
-	src            *zip.File
+	ID, Kind, Mime, Name string
+	src                  *zip.File
 }
 
 // Size is the size the archive declares for the file (CopyTo never unpacks more than maxImportMediaBytes).
@@ -283,7 +272,9 @@ func mediaKey(content, dir string, media map[string]*zip.File) (key, caption str
 }
 
 // linkImportMedia turns blocks that only show a file of the archive into image/audio blocks with new
-// file IDs (drawings exported as SVG back into drawings). Files without such a block are not imported.
+// file IDs (drawings exported as SVG back into drawings); any other file becomes an attached file under
+// the caption (else its name), as does a file a MindSift "file" bullet shows, whatever its content. Files
+// without such a block are not imported.
 // The files are copied once the note exists (MediaFile.CopyTo).
 func linkImportMedia(dir string, blocks []domain.DocumentBlock, media map[string]*zip.File) ([]domain.DocumentBlock, []MediaFile) {
 	if len(media) == 0 {
@@ -312,12 +303,20 @@ func linkImportMedia(dir string, blocks []domain.DocumentBlock, media map[string
 				continue
 			}
 			mime, kind, ok := blockfmt.DetectMedia(head, "")
-			if !ok {
-				continue
+			if !ok || b.Type == blockfmt.KindFile {
+				name := caption
+				if strings.TrimSpace(name) == "" {
+					name = path.Base(src.Name)
+				}
+				f = MediaFile{ID: domain.NewID("med"), Kind: blockfmt.KindFile, Mime: blockfmt.AttachmentMime, Name: blockfmt.CleanFileName(name), src: src}
+			} else {
+				f = MediaFile{ID: domain.NewID("med"), Kind: kind, Mime: mime, src: src}
 			}
-			f = MediaFile{ID: domain.NewID("med"), Kind: kind, Mime: mime, src: src}
 			byKey[key] = f
 			files = append(files, f)
+		}
+		if f.Kind == blockfmt.KindFile && strings.TrimSpace(caption) == "" {
+			caption = f.Name // an attachment shows its name
 		}
 		blocks[i].Type = f.Kind
 		blocks[i].Content = blockfmt.MediaContentSized(f.Kind, f.ID, caption, width)

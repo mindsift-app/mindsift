@@ -1,6 +1,10 @@
 package blockfmt
 
-import "testing"
+import (
+	"strings"
+	"testing"
+	"unicode/utf8"
+)
 
 // An image sized by hand carries its width after the caption (![caption|320](media:…)); old content
 // and captions with a "|" stay what they were.
@@ -38,5 +42,33 @@ func TestMediaContentWidth(t *testing.T) {
 	}
 	if got := MediaContentSized("audio", "med_ab", "Notiz", 320); got != "[Notiz](media:med_ab)" {
 		t.Errorf("audio with width: %q", got)
+	}
+}
+
+func TestCleanFileName(t *testing.T) {
+	long := strings.Repeat("ä", 150) + ".log"
+	for in, want := range map[string]string{
+		"bericht.log":           "bericht.log",
+		`C:\Users\x\nginx.log`:  "nginx.log",
+		"../../etc/passwd":      "passwd",
+		"a<b>c:d\"e|f?g*h.txt":  "a_b_c_d_e_f_g_h.txt",
+		"  zeile\nzwei\t.txt  ": "zeile zwei .txt",
+		"...":                   "datei",
+		"":                      "datei",
+		"rechts\u202etxt.exe":   "rechtstxt.exe", // no direction marks that hide the real extension
+		"bom\ufeff.txt":         "bom.txt",
+		"name. ":                "name",
+	} {
+		if got := CleanFileName(in); got != want {
+			t.Errorf("CleanFileName(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if got := CleanFileName(long); len(got) > 200 || !strings.HasSuffix(got, ".log") || !utf8.ValidString(got) {
+		t.Errorf("long name: %d bytes %q", len(got), got)
+	}
+	for in, want := range map[string]string{"a.LOG": ".log", "a.tar.gz": ".gz", "a": ".bin", "a.ex e": ".bin", "a.verylongextension": ".bin"} {
+		if got := AttachmentExt(in); got != want {
+			t.Errorf("AttachmentExt(%q) = %q, want %q", in, got, want)
+		}
 	}
 }

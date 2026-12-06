@@ -5,9 +5,11 @@ package blockfmt
 
 import (
 	"net/http"
+	"path"
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // Accepted formats (detected from the content, not from the name): file extension and kind
@@ -68,7 +70,8 @@ func MediaExt(mime string) string {
 	return ".bin"
 }
 
-// MediaRef is a block's pointer to a file: ![caption](media:id) for images, [caption](media:id) for audio.
+// MediaRef is a block's pointer to a file: ![caption](media:id) for images, [caption](media:id) for audio
+// and attached files (the caption of an attachment is its file name).
 // An image whose size was set by hand carries its displayed width in CSS pixels after an unescaped "|"
 // at the end of the caption, as Obsidian does: ![caption|320](media:id). A "|" in the caption itself is
 // escaped (`\|`). Width is 0 for the default size (and always for audio).
@@ -145,3 +148,65 @@ func MediaContentSized(kind, id, caption string, width int) string {
 // MediaIDRe finds every file a block points to, wherever in the content (image and audio bullets, but
 // also a reference pasted into text); the id is the media id format of domain.NewID.
 var MediaIDRe = regexp.MustCompile(`media:(med_[0-9a-f]+)`)
+
+// Files attached to notes (block type and media kind "file"): any content, stored as sent and only ever
+// sent back as a download, never shown in the browser.
+const (
+	KindFile       = "file"
+	AttachmentMime = "application/octet-stream"
+	maxFileNameLen = 200 // bytes
+)
+
+// IsMediaBlock: a bullet of this type shows one file (image, recording or attachment).
+func IsMediaBlock(typ string) bool { return typ == "image" || typ == "audio" || typ == KindFile }
+
+// CleanFileName makes an uploaded name safe to keep and to offer as a download name: the last path part,
+// no control characters, direction marks (which could hide the real extension) or characters Windows
+// refuses, no dots or spaces at its ends, at most 200 bytes (the extension kept). "datei" when nothing is
+// left.
+func CleanFileName(name string) string {
+	name = strings.ReplaceAll(name, `\`, "/")
+	if i := strings.LastIndexByte(name, '/'); i >= 0 {
+		name = name[i+1:]
+	}
+	name = strings.Map(func(r rune) rune {
+		switch {
+		case r == '\n' || r == '\r' || r == '\t':
+			return ' '
+		case r < 0x20 || r == 0x7f || (r >= 0x80 && r < 0xa0) || r == 0x2028 || r == 0x2029 || r == 0xfeff,
+			r == 0x200e || r == 0x200f || (r >= 0x202a && r <= 0x202e) || (r >= 0x2066 && r <= 0x2069):
+			return -1
+		case strings.ContainsRune(`<>:"|?*`, r):
+			return '_'
+		}
+		return r
+	}, strings.ToValidUTF8(name, ""))
+	name = strings.Trim(strings.Join(strings.Fields(name), " "), " .")
+	if len(name) > maxFileNameLen {
+		ext := AttachmentExt(name)
+		if ext == ".bin" && !strings.HasSuffix(strings.ToLower(name), ".bin") {
+			ext = ""
+		}
+		cut := maxFileNameLen - len(ext)
+		for cut > 0 && !utf8.RuneStart(name[cut]) {
+			cut--
+		}
+		name = strings.TrimRight(name[:cut], " .") + ext
+	}
+	if name == "" {
+		return "datei"
+	}
+	return name
+}
+
+var attachmentExtRe = regexp.MustCompile(`^\.[a-z0-9]{1,10}$`)
+
+// AttachmentExt is the extension of an attached file in archives: the name's own (lower case, letters
+// and digits only), else ".bin".
+func AttachmentExt(name string) string {
+	ext := strings.ToLower(path.Ext(name))
+	if attachmentExtRe.MatchString(ext) {
+		return ext
+	}
+	return ".bin"
+}

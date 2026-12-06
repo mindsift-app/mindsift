@@ -8,6 +8,10 @@ Versions without a git tag were development states and were never published as a
 
 ## [Unreleased]
 
+### Added
+- Notes can hold attached files: logs, archives, PDFs or any other file. Type `/file` (or `/datei`) in an empty bullet, or simply drag files from your computer into the note; each file becomes its own bullet with its name, and a click downloads it. Files are never opened in the browser, only downloaded, also from a publicly shared note. Backups, the Markdown archive and the import carry them along, and files embedded in an Obsidian vault (such as `![[handbuch.pdf]]`) are now imported as attachments instead of being skipped.
+- Administration → Media has a new card "File attachments": switch attachments on or off (on by default) and set the largest file (default 25 MB). `MEDIA_FILES` and `MEDIA_MAX_FILE_MB` fix both for the whole server; the storage per person counts attachments too.
+
 ### Changed
 - The demo now starts at the notes instead of the triage, after signing in and when it is opened anew.
 

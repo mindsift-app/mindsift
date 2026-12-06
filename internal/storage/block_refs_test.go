@@ -41,7 +41,7 @@ func TestBlockRefsOf(t *testing.T) {
 func ownMedia(t *testing.T, s *Store, userID string, ids ...string) {
 	t.Helper()
 	for _, id := range ids {
-		if _, err := s.createMediaWithID(id, "", userID, "image", "image/png", 0, ""); err != nil {
+		if _, err := s.createMediaWithID(id, "", userID, "image", "image/png", "", 0, ""); err != nil {
 			t.Fatal(err)
 		}
 	}

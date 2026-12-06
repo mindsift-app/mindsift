@@ -3,7 +3,7 @@
 import type { ListItem } from './lists';
 import type { Thought } from './tasks';
 
-export type BlockType = 'h1' | 'h2' | 'h3' | 'paragraph' | 'text' | 'todo' | 'bullet' | 'numbered' | 'code' | 'callout' | 'warning' | 'error' | 'divider' | 'table' | 'progress' | 'image' | 'audio' | 'drawing';
+export type BlockType = 'h1' | 'h2' | 'h3' | 'paragraph' | 'text' | 'todo' | 'bullet' | 'numbered' | 'code' | 'callout' | 'warning' | 'error' | 'divider' | 'table' | 'progress' | 'image' | 'audio' | 'file' | 'drawing';
 
 export interface DocumentBlock {
   id: string;

@@ -156,6 +156,8 @@ const es: HelpContent = {
         'extraer',
         'fusionar',
         'audio',
+        'archivo',
+        'adjunto',
         'nota de voz',
         'dictado',
         'foto',
@@ -225,6 +227,10 @@ const es: HelpContent = {
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🎙️</span>
                 <span>/audio (grabar una nota de voz: el botón verde inicia, el rojo guarda; o subir un archivo de audio)</span>
+              </div>
+              <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
+                <span className="text-accent font-bold">📎</span>
+                <span>/file o /archivo (adjuntar un archivo: log, ZIP, PDF … – o simplemente arrástralo a la nota; un clic lo descarga)</span>
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🗣️</span>

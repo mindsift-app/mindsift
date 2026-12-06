@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -20,8 +21,9 @@ import (
 	"github.com/mindsift-app/mindsift/internal/storage"
 )
 
-// Images and audio in notes. Uploads need write access to the note, reading needs read access to a note
-// that shows the file. Files are served through the API with the normal login (the browser loads them
+// Images, audio and attached files in notes. Uploads need write access to the note, reading needs read
+// access to a note that shows the file. Attached files are stored as sent and only ever sent back as a
+// download (Content-Disposition: attachment, application/octet-stream). Files are served through the API with the normal login (the browser loads them
 // with fetch and shows a blob: URL), never under a public link.
 
 const mediaGrace = 24 * time.Hour // uploads not yet placed in a block are kept this long
@@ -30,12 +32,43 @@ func (s *Server) mediaRoot() string { return s.store.MediaRoot() }
 
 func (s *Server) mediaPath(m *storage.Media) string { return s.store.MediaFilePath(m) }
 
-// mediaLimit is the largest allowed file of a kind in bytes (audio: the audio settings' limit).
+// mediaLimit is the largest allowed file of a kind in bytes (audio: the audio settings' limit, file: the
+// attachments').
 func (s *Server) mediaLimit(kind string) int64 {
-	if kind == "audio" {
+	switch kind {
+	case "audio":
 		return int64(s.audioSettings().LimitMB) << 20
+	case blockfmt.KindFile:
+		return int64(s.fileSettings().LimitMB) << 20
 	}
 	return int64(s.imageSettings().LimitMB) << 20
+}
+
+// fileSettings: whether files may be attached to notes and how large one may be; each value from its
+// MEDIA_* variable if set, else from the admin (default on, 25 MB).
+type fileSettings struct {
+	Enabled bool `json:"enabled"`
+	LimitMB int  `json:"limitMB"` // MEDIA_MAX_FILE_MB
+}
+
+func (s *Server) fileSettings() fileSettings {
+	out := fileSettings{true, storage.DefaultFileLimitMB}
+	if sys, _ := s.store.GetSystemSettings(); sys != nil {
+		if sys.Files != nil {
+			out.Enabled = *sys.Files
+		}
+		if sys.FileLimitMB > 0 {
+			out.LimitMB = sys.FileLimitMB
+		}
+	}
+	if m := s.cfg.Media; m.Files != nil {
+		out.Enabled = *m.Files
+	}
+	if s.cfg.Media.MaxFileMB > 0 {
+		out.LimitMB = s.cfg.Media.MaxFileMB
+	}
+	out.LimitMB = s.demoCap(out.LimitMB)
+	return out
 }
 
 // imageSettings: whether new images may go into notes, whether they may come from other addresses,
@@ -90,6 +123,7 @@ func (s *Server) mediaQuotaMB() int {
 
 var (
 	errImagesOff         = errors.New("Bilder in Notizen sind auf diesem Server ausgeschaltet")
+	errFilesOff          = errors.New("Dateianhänge sind auf diesem Server ausgeschaltet")
 	errExternalImagesOff = errors.New("Bilder von fremden Adressen sind auf diesem Server ausgeschaltet")
 )
 
@@ -171,7 +205,7 @@ func (s *Server) storeMedia(w http.ResponseWriter, userID, docID string, data []
 // format detected from the content, size limit, quota, media row and file. On failure it returns the
 // HTTP status and a message meant for people.
 func (s *Server) saveMedia(userID, docID string, data []byte, declared, sourceURL string) (*storage.Media, int, error) {
-	mime, kind, ok := detectMedia(data, declared)
+	mimeType, kind, ok := detectMedia(data, declared)
 	if !ok {
 		return nil, http.StatusUnsupportedMediaType, errors.New("Nicht unterstütztes Format (Bilder: JPEG, PNG, GIF, WebP; Audio: WebM, Ogg, MP3, WAV, M4A)")
 	}
@@ -181,14 +215,11 @@ func (s *Server) saveMedia(userID, docID string, data []byte, declared, sourceUR
 	if limit := s.mediaLimit(kind); int64(len(data)) > limit {
 		return nil, http.StatusRequestEntityTooLarge, i18n.NewError("Datei zu groß (höchstens {mb} MB)", "mb", strconv.FormatInt(limit>>20, 10))
 	}
-	if quotaMB := s.mediaQuotaMB(); quotaMB > 0 {
-		used, _ := s.store.MediaUsage(userID)
-		if used+int64(len(data)) > int64(quotaMB)<<20 {
-			return nil, http.StatusRequestEntityTooLarge, i18n.NewError("Speicherplatz für Medien aufgebraucht ({mb} MB)", "mb", strconv.Itoa(quotaMB))
-		}
+	if status, err := s.checkMediaQuota(userID, int64(len(data))); err != nil {
+		return nil, status, err
 	}
 	errSave := errors.New("Datei konnte nicht gespeichert werden")
-	m, err := s.store.CreateMedia(docID, userID, kind, mime, int64(len(data)), sourceURL)
+	m, err := s.store.CreateMedia(docID, userID, kind, mimeType, int64(len(data)), sourceURL)
 	if err != nil {
 		slog.Error("Storing a media entry failed", "error", err)
 		return nil, http.StatusInternalServerError, errSave
@@ -205,11 +236,77 @@ func (s *Server) saveMedia(userID, docID string, data []byte, declared, sourceUR
 	return nil, http.StatusInternalServerError, errSave
 }
 
-func mediaResponse(m *storage.Media) map[string]any {
-	return map[string]any{"id": m.ID, "kind": m.Kind, "mime": m.Mime, "size": m.Size, "url": "/api/v1/media/" + m.ID}
+// checkMediaQuota: the person's media storage leaves room for size more bytes.
+func (s *Server) checkMediaQuota(userID string, size int64) (int, error) {
+	if quotaMB := s.mediaQuotaMB(); quotaMB > 0 {
+		used, _ := s.store.MediaUsage(userID)
+		if used+size > int64(quotaMB)<<20 {
+			return http.StatusRequestEntityTooLarge, i18n.NewError("Speicherplatz für Medien aufgebraucht ({mb} MB)", "mb", strconv.Itoa(quotaMB))
+		}
+	}
+	return 0, nil
 }
 
-// handleUploadMedia: POST /documents/{id}/media (multipart, field "file")
+var errSaveFile = errors.New("Datei konnte nicht gespeichert werden")
+
+// saveAttachment stores a file attached to a note: any content, written straight from src to the media
+// folder (an upload may be large), within the attachment limit and the quota. size is the size the
+// upload declares; more than that is not written. On failure it returns the HTTP status and a message
+// meant for people.
+func (s *Server) saveAttachment(userID, docID, name string, src io.Reader, size int64) (*storage.Media, int, error) {
+	if !s.fileSettings().Enabled {
+		return nil, http.StatusForbidden, errFilesOff
+	}
+	if limit := s.mediaLimit(blockfmt.KindFile); size > limit {
+		return nil, http.StatusRequestEntityTooLarge, i18n.NewError("Datei zu groß (höchstens {mb} MB)", "mb", strconv.FormatInt(limit>>20, 10))
+	}
+	if status, err := s.checkMediaQuota(userID, size); err != nil {
+		return nil, status, err
+	}
+	m, err := s.store.CreateAttachment(docID, userID, name, size)
+	if err != nil {
+		slog.Error("Storing a media entry failed", "error", err)
+		return nil, http.StatusInternalServerError, errSaveFile
+	}
+	path := s.mediaPath(m)
+	if err := writeAttachment(path, src, size); err != nil {
+		slog.Error("Writing an attached file failed", "path", path, "error", err)
+		_ = os.Remove(path)
+		logFailed("Removing the entry of a media file that was not written", s.store.DeleteMediaRow(m.ID), "id", m.ID)
+		return nil, http.StatusInternalServerError, errSaveFile
+	}
+	return m, 0, nil
+}
+
+// writeAttachment copies exactly size bytes from src to a new file at path.
+func writeAttachment(path string, src io.Reader, size int64) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		return err
+	}
+	n, err := io.Copy(f, io.LimitReader(src, size))
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil && n != size {
+		err = io.ErrUnexpectedEOF
+	}
+	return err
+}
+
+func mediaResponse(m *storage.Media) map[string]any {
+	out := map[string]any{"id": m.ID, "kind": m.Kind, "mime": m.Mime, "size": m.Size, "url": "/api/v1/media/" + m.ID}
+	if m.Name != "" {
+		out["name"] = m.Name
+	}
+	return out
+}
+
+// handleUploadMedia: POST /documents/{id}/media (multipart, field "file"); with the field kind=file the
+// upload is an attached file (any content, kept under its name), else an image or recording.
 func (s *Server) handleUploadMedia(w http.ResponseWriter, r *http.Request) {
 	docID := chi.URLParam(r, "id")
 	userID, ok := s.requireDocEdit(w, r, docID)
@@ -228,6 +325,19 @@ func (s *Server) handleUploadMedia(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer file.Close()
+	if r.FormValue("kind") == blockfmt.KindFile {
+		if header.Size <= 0 {
+			writeError(w, http.StatusBadRequest, "Datei konnte nicht gelesen werden")
+			return
+		}
+		m, status, err := s.saveAttachment(userID, docID, header.Filename, file, header.Size)
+		if err != nil {
+			writeErrorFrom(w, status, err)
+			return
+		}
+		writeJSON(w, http.StatusCreated, mediaResponse(m))
+		return
+	}
 	data, err := io.ReadAll(file)
 	if err != nil || len(data) == 0 {
 		writeError(w, http.StatusBadRequest, "Datei konnte nicht gelesen werden")
@@ -279,8 +389,8 @@ func (s *Server) handleFetchMedia(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Download {
-		mime, _, _ := detectMedia(data, "")
-		w.Header().Set("Content-Type", mime)
+		mimeType, _, _ := detectMedia(data, "")
+		w.Header().Set("Content-Type", mimeType)
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
 		w.Header().Set("Cache-Control", "no-store")
 		w.WriteHeader(http.StatusOK)
@@ -351,10 +461,16 @@ func (s *Server) handleGetMedia(w http.ResponseWriter, r *http.Request) {
 	s.serveMediaFile(w, r, m, f)
 }
 
-// serveMediaFile sends an opened file with range requests (seeking in audio) under a strict CSP.
+// serveMediaFile sends an opened file with range requests (seeking in audio) under a strict CSP. An
+// attached file always goes out as a download of bytes, never as something the browser would show.
 func (s *Server) serveMediaFile(w http.ResponseWriter, r *http.Request, m *storage.Media, f *os.File) {
 	allowLongTransfer(w)
 	w.Header().Set("Content-Type", m.Mime)
+	if m.Kind == blockfmt.KindFile {
+		w.Header().Set("Content-Type", blockfmt.AttachmentMime)
+		w.Header().Set("Content-Disposition", attachmentDisposition(m.Name))
+	}
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
 	created, _ := time.Parse(time.RFC3339, m.CreatedAt)
 	http.ServeContent(w, r, "", created, f)
@@ -383,9 +499,15 @@ func (s *Server) compactMedia(now time.Time) {
 
 // bodyLimit for uploads: the largest kind plus room for the multipart envelope
 func (s *Server) mediaUploadLimit() int64 {
-	img, audio := s.mediaLimit("image"), s.mediaLimit("audio")
-	if audio > img {
-		return audio + 1<<20
+	return max(s.mediaLimit("image"), s.mediaLimit("audio"), s.mediaLimit(blockfmt.KindFile)) + 1<<20
+}
+
+// attachmentDisposition: Content-Disposition for the download of an attached file under its name (an
+// ASCII fallback and the UTF-8 name, RFC 6266).
+func attachmentDisposition(name string) string {
+	name = blockfmt.CleanFileName(name)
+	if v := mime.FormatMediaType("attachment", map[string]string{"filename": name}); v != "" {
+		return v
 	}
-	return img + 1<<20
+	return `attachment; filename="datei"`
 }

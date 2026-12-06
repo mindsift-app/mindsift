@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { setServerImageSettings } from '../media';
+import { setServerFileSettings, setServerImageSettings } from '../media';
 import { dataUrlBlob, draggedFiles, droppedImages, MAX_PASTED_IMAGES, pastedImages } from '../pasteImages';
 import { clipboard, png } from '../../test/clipboard';
 
@@ -92,7 +92,11 @@ describe('draggedFiles', () => {
   it('tells image files from other files while dragging', () => {
     expect(draggedFiles(clipboard({ files: [png()] }))).toBe('images');
     expect(draggedFiles(clipboard({ files: [pdf, png()] }))).toBe('images');
+    // Other files are attached while the administration allows it, else only a hint
+    expect(draggedFiles(clipboard({ files: [pdf] }))).toBe('images');
+    setServerFileSettings({ enabled: false });
     expect(draggedFiles(clipboard({ files: [pdf] }))).toBe('other');
+    setServerFileSettings({ enabled: true });
   });
 
   it('ignores drags without files (a bullet by its handle, text, a link)', () => {
@@ -109,7 +113,7 @@ describe('droppedImages', () => {
     const dropped = droppedImages(
       clipboard({ files: [txt, file], text: '/tmp/a.txt\n/tmp/bild.png', extra: { 'text/uri-list': 'file:///tmp/bild.png' } })
     );
-    expect(dropped).toEqual({ images: { files: [file], urls: [], keepText: false, dropped: 0 }, otherFiles: 1 });
+    expect(dropped).toEqual({ images: { files: [file], urls: [], keepText: false, dropped: 0 }, otherFiles: 1, attachments: [txt] });
   });
 
   it('keeps at most MAX_PASTED_IMAGES dropped images', () => {
@@ -127,7 +131,7 @@ describe('droppedImages', () => {
   });
 
   it('leaves text and links to the browser', () => {
-    expect(droppedImages(clipboard({ text: 'Hallo' }))).toEqual({ images: null, otherFiles: 0 });
+    expect(droppedImages(clipboard({ text: 'Hallo' }))).toEqual({ images: null, otherFiles: 0, attachments: [] });
     expect(droppedImages(clipboard({ extra: { 'text/uri-list': 'https://example.com/seite' } })).images).toBeNull();
     expect(droppedImages(clipboard({ html: '<p>Text <img src="https://example.com/a.png"></p>' })).images).toBeNull();
   });

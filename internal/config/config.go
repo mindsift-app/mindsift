@@ -346,6 +346,10 @@ type MediaConfig struct {
 	// refuses images from other addresses. nil leaves each to the system settings.
 	Images         *bool
 	ExternalImages *bool
+	// Files: MEDIA_FILES=false refuses new file attachments in notes; MaxFileMB: MEDIA_MAX_FILE_MB, the
+	// largest attachment. nil and 0 leave each to the system settings.
+	Files     *bool
+	MaxFileMB int
 }
 
 // SpeechConfig: with URL set, voice input is transcribed by a self-hosted, OpenAI-compatible Whisper
@@ -748,6 +752,8 @@ func Load() *Config {
 			AudioUploads:     envBoolPtr("MEDIA_AUDIO_UPLOADS"),
 			Images:           envBoolPtr("MEDIA_IMAGES"),
 			ExternalImages:   envBoolPtr("MEDIA_EXTERNAL_IMAGES"),
+			Files:            envBoolPtr("MEDIA_FILES"),
+			MaxFileMB:        envInt("MEDIA_MAX_FILE_MB", 0, 1, 10000),
 		},
 		Legal: func() LegalTexts {
 			customLabel, customURL := legalCustomLink("LEGAL_CUSTOM_LINK_LABEL", "LEGAL_CUSTOM_LINK_URL")

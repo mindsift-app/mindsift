@@ -1,6 +1,7 @@
-// Images and audio in notes. A block points to its file through its content:
+// Images, audio and attached files in notes. A block points to its file through its content:
 //   image  ![Beschriftung](media:med_…)
 //   audio  [Beschriftung](media:med_…)
+//   file   [bericht.log](media:med_…)   (any file, only ever downloaded; the caption is its name)
 // An image whose size was changed by hand carries its displayed width in CSS pixels after an unescaped
 // "|" at the end of the caption, as Obsidian does: ![Beschriftung|320](media:med_…). A "|" in the
 // caption itself is escaped ("\|"), so older content stays valid and older versions show the width as
@@ -11,6 +12,7 @@ import { requestRaw } from './api';
 import i18n from '../i18n';
 import { publicMediaRequest } from './publicNote';
 import { repairWebmBlob } from './webmDuration';
+import { saveBlob } from './download';
 
 const MEDIA_RE = /^!?\[((?:[^\]\\]|\\.)*)\]\(media:(med_[0-9a-f]+)\)$/;
 
@@ -46,7 +48,7 @@ export function parseMediaContent(content: string): MediaRef | null {
   return ref;
 }
 
-export function mediaContent(kind: 'image' | 'audio', id: string, caption = '', width?: number): string {
+export function mediaContent(kind: 'image' | 'audio' | 'file', id: string, caption = '', width?: number): string {
   const safe = caption.replace(/[\r\n]+/g, ' ').replace(/([\\\]|])/g, '\\$1');
   const w = kind === 'image' && width && width > 0 ? `|${Math.round(Math.min(MAX_IMAGE_WIDTH, width))}` : '';
   return `${kind === 'image' ? '!' : ''}[${safe}${w}](media:${id})`;
@@ -109,10 +111,12 @@ export function authorizedAudioURL(path: string): Promise<string> {
 
 export interface UploadedMedia {
   id: string;
-  kind: 'image' | 'audio';
+  kind: 'image' | 'audio' | 'file';
   mime: string;
   size: number;
   url: string;
+  /** An attached file's name as the server keeps it (cleaned) */
+  name?: string;
 }
 
 async function mediaRequest(path: string, init: RequestInit): Promise<UploadedMedia> {
@@ -129,6 +133,24 @@ export function uploadMedia(docId: string, file: Blob, filename: string, source?
   if (source) form.append('source', source);
   form.append('file', file, filename);
   return mediaRequest(`/api/v1/documents/${encodeURIComponent(docId)}/media`, { method: 'POST', body: form });
+}
+
+/** Attaches any file to a note as it is (kind `file`): kept under its name, only ever downloaded. */
+export function uploadAttachment(docId: string, file: Blob, filename: string): Promise<UploadedMedia> {
+  const form = new FormData();
+  form.append('kind', 'file');
+  form.append('file', file, filename);
+  return mediaRequest(`/api/v1/documents/${encodeURIComponent(docId)}/media`, { method: 'POST', body: form });
+}
+
+/** Saves an attached file under `name`: loaded with the login (or a shared note's own access) and handed
+ *  to the browser as a download. Not kept in the page's cache, attachments can be large. */
+export async function downloadAttachment(id: string, name: string): Promise<void> {
+  const pub = publicMediaRequest(id);
+  const path = pub ? pub.path : `/api/v1/media/${encodeURIComponent(id)}`;
+  const res = pub ? await fetch(path, { headers: pub.headers }) : await requestRaw(path, { cache: 'default' });
+  if (!res.ok) throw new Error(res.status === 404 ? i18n.t('common:media.notFound') : `HTTP ${res.status}`);
+  saveBlob(await res.blob(), name || 'datei');
 }
 
 /**
@@ -211,6 +233,33 @@ export function imagesAllowed(): boolean {
 /** Whether images may be copied from other addresses. */
 export function externalImagesAllowed(): boolean {
   return serverImages.external;
+}
+
+/** Files attached to notes as the server says (`files` in /auth/status): allowed at all, the largest one
+ * in MB. */
+export interface FileSettings {
+  enabled: boolean;
+  limitMB: number;
+}
+
+const DEFAULT_FILES: FileSettings = { enabled: true, limitMB: 25 };
+let serverFiles: FileSettings = DEFAULT_FILES;
+
+export function setServerFileSettings(v: Partial<FileSettings> | undefined | null): void {
+  serverFiles = {
+    enabled: v?.enabled !== false,
+    limitMB: typeof v?.limitMB === 'number' && v.limitMB > 0 ? v.limitMB : DEFAULT_FILES.limitMB,
+  };
+}
+
+/** Whether files may be attached to notes (else /file is not offered and other files are not taken). */
+export function filesAllowed(): boolean {
+  return serverFiles.enabled;
+}
+
+/** The largest attached file in MB. */
+export function fileLimitMB(): number {
+  return serverFiles.limitMB;
 }
 
 /** Audio in notes as the server says (`audio` in /auth/status): recordings at `bitrate` kbit/s unless
