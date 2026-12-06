@@ -148,6 +148,12 @@ type clamdStatus struct {
 	Version    string `json:"version,omitempty"`
 	Error      string `json:"error,omitempty"`
 	Pending    int    `json:"pending"` // files waiting for their check
+	// Recommended: the image this version recommends; Outdated: the engine is older than that line;
+	// SignaturesDate / SignaturesOld: when its signatures were made, older than clamdSignaturesMaxAge
+	Recommended    string `json:"recommended"`
+	Outdated       bool   `json:"outdated,omitempty"`
+	SignaturesDate string `json:"signaturesDate,omitempty"`
+	SignaturesOld  bool   `json:"signaturesOld,omitempty"`
 }
 
 func (s *Server) clamavStatus(ctx context.Context) *clamdStatus {
@@ -155,7 +161,7 @@ func (s *Server) clamavStatus(ctx context.Context) *clamdStatus {
 	if addr == "" {
 		return &clamdStatus{}
 	}
-	out := &clamdStatus{Configured: true, Pending: s.store.CountPendingScans()}
+	out := &clamdStatus{Configured: true, Pending: s.store.CountPendingScans(), Recommended: recommendedClamAVImage}
 	ctx, cancel := context.WithTimeout(ctx, clamdTimeout)
 	defer cancel()
 	pong, err := clamdCommand(ctx, addr, "zPING")
@@ -166,6 +172,12 @@ func (s *Server) clamavStatus(ctx context.Context) *clamdStatus {
 	out.Reachable = true
 	if v, err := clamdCommand(ctx, addr, "zVERSION"); err == nil {
 		out.Version = v
+		parsed := parseClamdVersion(v)
+		out.Outdated = versionBelow(parsed.Engine, recommendedClamAVVersion)
+		if !parsed.Signatures.IsZero() {
+			out.SignaturesDate = parsed.Signatures.Format("2006-01-02")
+			out.SignaturesOld = time.Since(parsed.Signatures) > clamdSignaturesMaxAge
+		}
 	}
 	return out
 }

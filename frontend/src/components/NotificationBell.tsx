@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AtSign, Bell, CalendarClock, CheckCheck, CircleCheck, Eye, CirclePlus, Share2, Trash, UserPlus } from 'lucide-react';
+import { AtSign, Bell, CalendarClock, CheckCheck, CircleCheck, Eye, CirclePlus, Share2, Trash, UserPlus, ServerCog } from 'lucide-react';
 import { api, triggerHaptic } from '../lib/api';
 import { CenterEntry } from '../lib/types';
 import { formatRelative } from '../lib/format';
@@ -18,6 +18,8 @@ const KIND_ICON: Record<string, React.ReactNode> = {
   taskCreated: <CirclePlus className="w-3.5 h-3.5" />,
   watched: <Eye className="w-3.5 h-3.5" />,
   shared: <Share2 className="w-3.5 h-3.5" />,
+  // About the server itself, for admins (e.g. ClamAV older than recommended)
+  system: <ServerCog className="w-3.5 h-3.5" />,
 };
 
 // The notification center: a bell with the number of unread entries; it opens a small list (phones: full

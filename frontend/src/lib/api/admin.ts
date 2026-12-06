@@ -181,7 +181,7 @@ export const adminApi = {
   },
 
   /** The virus check of attached files (CLAMAV_ADDRESS): set, clamd answering, its version, files waiting */
-  async adminClamAV(): Promise<{ configured: boolean; reachable: boolean; version?: string; error?: string; pending: number }> {
+  async adminClamAV(): Promise<{ configured: boolean; reachable: boolean; version?: string; error?: string; pending: number; recommended?: string; outdated?: boolean; signaturesDate?: string; signaturesOld?: boolean }> {
     const res = await requestRaw('/api/v1/admin/clamav', { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();

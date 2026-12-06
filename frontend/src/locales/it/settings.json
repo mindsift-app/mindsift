@@ -710,6 +710,8 @@
     "clamavUnreachable": "Impostato, ma non raggiungibile – i nuovi file attendono.",
     "clamavPending_one": "{{count}} file in attesa.",
     "clamavPending_other": "{{count}} file in attesa.",
+    "clamavOutdated": "Più vecchio del consigliato ({{image}}): esegui di nuovo lo script di installazione o cambia l'immagine in docker-compose.override.yml.",
+    "clamavSignaturesOld": "Firme del {{date}}: freshclam non le aggiorna.",
     "mb": "MB",
     "publicLinkMaxDays": "Durata massima di un link",
     "days_one": "{{count}} giorno",
