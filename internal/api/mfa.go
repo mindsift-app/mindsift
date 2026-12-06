@@ -271,7 +271,8 @@ func (s *Server) finishSecondStep(w http.ResponseWriter, r *http.Request, mfaTok
 	if !ok {
 		s.loginGuard.recordFailure(user.ID, ip)
 		s.mfaChallenges.failed(mfaToken)
-		s.logSignInFailed(r, signInPassword, signInWrongSecondFactor, user, "", "second_factor", method)
+		// Only reached after the right password: someone who knows it failed at the second factor
+		s.logSignInFailed(r, signInPassword, signInWrongSecondFactor, user, "", "second_factor", method, "password_correct", true)
 		if method == mfaMethodPasskey {
 			writeErrorCode(w, http.StatusUnauthorized, "mfa_invalid", "Der Passkey wurde nicht angenommen")
 		} else {

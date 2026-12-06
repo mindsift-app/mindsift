@@ -148,13 +148,14 @@ func TestSignInLogSecondFactor(t *testing.T) {
 	e.tick()
 	log := catchSignIns(e.srv)
 
+	// The password step: right password, second factor asked
 	mfaToken := e.challenge()
-	log.take() // the password step logs no sign-in yet
+	oneLine(t, log, []string{"level=INFO", `msg="Second factor asked" ip=192.0.2.1 method=password user=` + e.user.Username, "password_correct=true"}, e.pw)
 	wrong := e.code(key, 3)
 	if rec, _ := e.secondStep(mfaToken, wrong, false); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("wrong code: %d", rec.Code)
 	}
-	oneLine(t, log, []string{"level=WARN", `msg="Sign-in failed" ip=192.0.2.1 reason=wrong_second_factor method=password login=` + e.user.Username, "second_factor=totp"},
+	oneLine(t, log, []string{"level=WARN", `msg="Sign-in failed" ip=192.0.2.1 reason=wrong_second_factor method=password login=` + e.user.Username, "second_factor=totp", "password_correct=true"},
 		wrong, mfaToken, e.pw)
 	right := e.code(key, 0)
 	if rec, _ := e.secondStep(mfaToken, right, false); rec.Code != http.StatusOK {

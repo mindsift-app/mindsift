@@ -16,6 +16,9 @@ import (
 //	INFO msg="Signed in"      ip=<client> method=<how> user=<username> user_id=<id> [second_factor=…] [emergency_access=true]
 //
 // The second step of a sign-in (mfa.go) logs method=password with second_factor=totp|recovery|passkey.
+// The password step before it logs INFO msg="Second factor asked" ip=… method=password user=…
+// password_correct=true, and a wrong second factor carries password_correct=true as well: the password is
+// known to whoever tries.
 //	WARN msg="Sign-in failed" ip=<client> reason=<why> method=<how> login=<name> [user_id=<id>]
 //
 // login is the account's username when the attempt named a real account, else the name as typed (cut

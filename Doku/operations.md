@@ -135,7 +135,11 @@ Every sign-in writes one line to the server log (stdout), with fixed texts and k
 ```text
 level=INFO msg="Signed in" ip=198.51.100.30 method=password user=anna user_id=usr_…
 level=WARN msg="Sign-in failed" ip=203.0.113.20 reason=wrong_password method=password login=anna user_id=usr_…
+level=INFO msg="Second factor asked" ip=203.0.113.21 method=password user=anna user_id=usr_… password_correct=true
+level=WARN msg="Sign-in failed" ip=203.0.113.21 reason=wrong_second_factor method=password login=anna user_id=usr_… second_factor=totp password_correct=true
 ```
+
+A failed second factor after the right password (`password_correct=true`) means someone knows the account's password: change it.
 
 - `ip` is the client address, behind a reverse proxy as `TRUSTED_PROXIES` allows ([reverse-proxy.md](reverse-proxy.md)); it always comes right after the message.
 - `method`: `password` (also with a second factor, then `second_factor=totp|recovery|passkey`), `passkey`, `oidc`, `desktop`, `setup`, `registration`. An administrator's password sign-in while `OIDC_PASSWORD_LOGIN=false` adds `emergency_access=true`.

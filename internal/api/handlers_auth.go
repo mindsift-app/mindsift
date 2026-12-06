@@ -610,7 +610,9 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if needsSecondFactor {
-		slog.Info("Sign-in: password right, second factor asked", "user_id", user.ID, "ip", ip.ip)
+		// The password is known: worth a line of its own (signin_log.go), a failed second step follows it
+		s.signInLogger().Info("Second factor asked", "ip", ip.ip, "method", signInPassword, "user", logSafe(user.Username),
+			"user_id", user.ID, "password_correct", true)
 		s.writeMFAChallenge(w, user)
 		return
 	}
