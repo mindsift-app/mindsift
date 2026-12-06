@@ -8,6 +8,9 @@ Versions without a git tag were development states and were never published as a
 
 ## [Unreleased]
 
+### Added
+- AI agents (MCP) can read attached files and attach files themselves. `read_note_file` reads a log or config of a note as text in pieces with line numbers, so an agent can look through a log, mark the lines that matter with `update_note_bullet` and point you to them; `add_note_file` attaches a file it made (a ready `docker-compose.yml`, a script, a CSV) for you to download instead of copying a code block, optionally with marked lines. Both follow the same rules as the app: read access to the note, text only for reading, the attachment switch, size limit, storage and virus check for attaching.
+
 ## [0.101.0] - 2026-12-06
 
 ### Added
