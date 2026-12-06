@@ -54,6 +54,8 @@ COPY cmd/ ./cmd/
 COPY internal/ ./internal/
 # The route list the API test checks the router against (internal/api/openapi_test.go)
 COPY Doku/api/openapi.json ./Doku/api/openapi.json
+# The images install.sh and docker-compose.yml name next to MindSift (TestCompanionImagesMatchInstallScript)
+COPY install.sh docker-compose.yml ./
 # The editor's code languages, which the MCP code bullets accept as well (internal/api/mcp_code_test.go)
 COPY frontend/src/features/workspace/codeLanguages.json ./frontend/src/features/workspace/codeLanguages.json
 # The realtime event names of the app, checked against the server's (internal/api/events_test.go)
