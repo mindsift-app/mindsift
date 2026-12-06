@@ -5369,7 +5369,7 @@
     "/api/v1/media/{id}/preview": {
       "get": {
         "summary": "First lines of an attached text file",
-        "description": "The first lines of an attached file as text (?lines=1–100, default 1): {text, lines, more}. text is false for anything that is not UTF-8 text (no preview); lines are cut at 1000 characters, at most the first 64 KB are read; more says the file goes on. Same access and virus check as the file",
+        "description": "Lines of an attached file as text (?lines=1–100, default 1, from line ?from=N on, default 1): {text, from, lines, more}. text is false for anything that is not UTF-8 text (no preview, judged by the first 64 KB); lines are cut at 1000 characters; from line 1 at most the first 64 KB are read, further down the file is scanned up to 20 MB and line 200,000; more says the file goes on. Same access and virus check as the file",
         "tags": [
           "Workspace"
         ],

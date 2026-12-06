@@ -110,17 +110,35 @@ func calloutType(kind string) string {
 	return "callout"
 }
 
-// codeBlock is a fenced block: a code block with the fence's language; a drawing copied or exported
-// without its file comes back as a drawing.
-func codeBlock(code, lang string, level int) domain.DocumentBlock {
+// codeBlock is a fenced block: a code block with the fence's language (the first word of info) and its
+// marked lines ("yaml {3-5,12}"); a drawing copied or exported without its file comes back as a drawing.
+func codeBlock(code, info string, level int) domain.DocumentBlock {
 	b := newBlock("code", code, level)
-	b.Lang = lang
+	lang, lines := fenceInfo(info)
+	b.Lang, b.Lines = lang, lines
 	if lang == drawing.Fence {
 		if _, ok := drawing.Parse(b.Content); ok {
 			b.Type, b.Lang = drawing.BlockType, ""
 		}
 	}
 	return b
+}
+
+var fenceLinesRe = regexp.MustCompile(`\{\s*([\d,\s-]+)\}`)
+
+// fenceInfo splits a fence's info string into the language and the marked lines in braces.
+func fenceInfo(info string) (lang, lines string) {
+	info = strings.TrimSpace(info)
+	if m := fenceLinesRe.FindStringSubmatchIndex(info); m != nil {
+		if norm, ok := blockfmt.NormalizeLines(info[m[2]:m[3]]); ok {
+			lines = norm
+		}
+		info = strings.TrimSpace(info[:m[0]] + info[m[1]:])
+	}
+	if f := strings.Fields(info); len(f) > 0 {
+		lang = f[0]
+	}
+	return lang, lines
 }
 
 // itemFence reads the code of a fence that is a list item's content (lines[at], fence marker, content

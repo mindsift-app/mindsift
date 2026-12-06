@@ -50,6 +50,9 @@
   --bg-warning: rgba(217, 119, 6, 0.12);
   --border-warning: rgba(217, 119, 6, 0.38);
 
+  /* Highlighter: marked lines in code and file previews, ==marked== text (a contrast to the accent) */
+  --color-highlight: rgba(250, 204, 21, 0.26);
+
   --color-info: #4f8bff;
   --color-purple: #a78bfa;
 

@@ -6,6 +6,10 @@ export interface Props {
   checked?: boolean;
   collapsed?: boolean;
   lang?: string;
+  /** Marked lines of a code block or file preview ("3-5,12", lib/lineRanges.ts) */
+  lines?: string;
+  /** Height of a code block or file preview in CSS px (0 / missing = automatic) */
+  height?: number;
   conflictOf?: string;
   conflictAuthor?: string;
 }
@@ -33,6 +37,8 @@ export interface PropsPatch {
   checked?: boolean;
   collapsed?: boolean;
   lang?: string;
+  lines?: string;
+  height?: number;
   clearConflict?: boolean;
 }
 
@@ -98,6 +104,8 @@ export function normProps(p?: Props): Props {
   if (p?.checked) out.checked = true;
   if (p?.collapsed) out.collapsed = true;
   if (p?.lang) out.lang = p.lang;
+  if (p?.lines) out.lines = p.lines;
+  if (p?.height) out.height = p.height;
   if (p?.conflictOf) out.conflictOf = p.conflictOf;
   if (p?.conflictAuthor) out.conflictAuthor = p.conflictAuthor;
   return out;
@@ -110,6 +118,8 @@ export function propsEqual(a?: Props, b?: Props): boolean {
     x.checked === y.checked &&
     x.collapsed === y.collapsed &&
     x.lang === y.lang &&
+    x.lines === y.lines &&
+    x.height === y.height &&
     x.conflictOf === y.conflictOf &&
     x.conflictAuthor === y.conflictAuthor
   );
@@ -368,6 +378,8 @@ export function applyOp(d: Doc, op: Op, by = '', conflictId: (opId: string) => s
         ...(op.patch.checked !== undefined ? { checked: op.patch.checked } : {}),
         ...(op.patch.collapsed !== undefined ? { collapsed: op.patch.collapsed } : {}),
         ...(op.patch.lang !== undefined ? { lang: op.patch.lang } : {}),
+        ...(op.patch.lines !== undefined ? { lines: op.patch.lines } : {}),
+        ...(op.patch.height !== undefined ? { height: op.patch.height } : {}),
         ...(op.patch.clearConflict ? { conflictOf: undefined, conflictAuthor: undefined } : {}),
       });
       if (type !== b.type || !propsEqual(props, b.props)) emit({ kind: 'set_props', blockId: b.id, type, props });

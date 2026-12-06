@@ -41,7 +41,7 @@ func (p *Plan) markUsedMedia(dir string, blocks []domain.DocumentBlock) {
 		p.usedMedia = map[string]bool{}
 	}
 	for _, b := range blocks {
-		if key, _, _ := mediaKey(b.Content, dir, p.media); key != "" {
+		if key, _, _, _ := mediaKey(b.Content, dir, p.media); key != "" {
 			p.usedMedia[key] = true
 		}
 	}
@@ -56,7 +56,7 @@ func (p *Plan) noteOutsideMedia(note, dir string, blocks []domain.DocumentBlock)
 		if !strings.Contains(b.Content, "media:") {
 			continue
 		}
-		key, _, _ := mediaKey(b.Content, dir, p.media)
+		key, _, _, _ := mediaKey(b.Content, dir, p.media)
 		for _, m := range blockfmt.MediaIDRe.FindAllStringSubmatch(b.Content, -1) {
 			if key == "media:"+m[1] || seen[m[1]] || p.outsideIDs >= maxImportOutsideMedia {
 				continue
@@ -237,13 +237,19 @@ func embedWidth(size string) int {
 // mediaKey finds the file of the archive a block shows on its own: media:<id> of an own backup, a
 // Markdown image relative to the note (dir), an Obsidian ![[file]] embed (found by name anywhere in the
 // archive). "" when the block shows none of them. width: the size an image was given (MindSift's
-// ![caption|320](media:…), Obsidian's |320 or |320x200), 0 for the default size.
-func mediaKey(content, dir string, media map[string]*zip.File) (key, caption string, width int) {
+// ![caption|320](media:…), Obsidian's |320 or |320x200), 0 for the default size. lines: an attached
+// file's marked lines, written as the link's fragment (#L3-L5,L12).
+func mediaKey(content, dir string, media map[string]*zip.File) (key, caption string, width int, lines string) {
 	content = strings.TrimSpace(content)
 	if ref, ok := blockfmt.ParseMediaContent(content); ok {
-		key, caption, width = "media:"+ref.ID, ref.Caption, ref.Width
+		key, caption, width, lines = "media:"+ref.ID, ref.Caption, ref.Width, blockfmt.ParseLinesFragment(ref.Fragment)
 	} else if m := mdEmbedRe.FindStringSubmatch(content); m != nil {
 		target := m[2]
+		if i := strings.LastIndex(target, "#"); i >= 0 {
+			if l := blockfmt.ParseLinesFragment(target[i+1:]); l != "" {
+				target, lines = target[:i], l
+			}
+		}
 		if u, err := url.PathUnescape(target); err == nil {
 			target = u
 		}
@@ -266,9 +272,9 @@ func mediaKey(content, dir string, media map[string]*zip.File) (key, caption str
 		}
 	}
 	if _, ok := media[key]; key == "" || !ok {
-		return "", "", 0
+		return "", "", 0, ""
 	}
-	return key, caption, width
+	return key, caption, width, lines
 }
 
 // linkImportMedia turns blocks that only show a file of the archive into image/audio blocks with new
@@ -283,7 +289,7 @@ func linkImportMedia(dir string, blocks []domain.DocumentBlock, media map[string
 	byKey := map[string]MediaFile{} // one copy per note, even when shown twice
 	var files []MediaFile
 	for i, b := range blocks {
-		key, caption, width := mediaKey(b.Content, dir, media)
+		key, caption, width, lines := mediaKey(b.Content, dir, media)
 		if key == "" {
 			continue
 		}
@@ -320,6 +326,9 @@ func linkImportMedia(dir string, blocks []domain.DocumentBlock, media map[string
 		}
 		blocks[i].Type = f.Kind
 		blocks[i].Content = blockfmt.MediaContentSized(f.Kind, f.ID, caption, width)
+		if f.Kind == blockfmt.KindFile {
+			blocks[i].Lines = lines
+		}
 	}
 	return blocks, files
 }

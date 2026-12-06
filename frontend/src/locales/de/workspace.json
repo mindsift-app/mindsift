@@ -13,7 +13,11 @@
     "copyTitle": "In die Zwischenablage kopieren",
     "copy": "Kopieren",
     "plain": "Text",
-    "useTyped": "„{{name}}“ als Sprache (ohne Hervorhebung)"
+    "useTyped": "„{{name}}“ als Sprache (ohne Hervorhebung)",
+    "markHint": "Doppelklick auf eine Zeilennummer markiert die Zeile, mit Umschalt einen Bereich",
+    "resizeHint": "Ziehen, um die Höhe zu ändern; Doppelklick: automatisch",
+    "tooManyMarks": "Höchstens {{count}} markierte Bereiche pro Punkt",
+    "clearMarks": "Markierungen entfernen"
   },
   "table": {
     "menu": "Tabelle: Linien und Spalten",
@@ -138,7 +142,15 @@
     "secret": "Wert verstecken (Passwort, Token …)",
     "drawing": "Zeichnung, Diagramm, Mindmap",
     "templateName": "vorlage",
-    "template": "Inhalt einer Vorlage einfügen"
+    "template": "Inhalt einer Vorlage einfügen",
+    "highlight": "Ganzen Punkt markieren (Textmarker)",
+    "bold": "Fett schreiben",
+    "italic": "Kursiv schreiben",
+    "selHighlight": "Auswahl markieren (Textmarker)",
+    "selBold": "Auswahl fett",
+    "selItalic": "Auswahl kursiv",
+    "selCode": "Auswahl als Inline-Code",
+    "selLink": "Auswahl als Linktext"
   },
   "block": {
     "expand": "Unterpunkte ausklappen (Strg+Klick: alle Ebenen)",
@@ -173,7 +185,8 @@
     "pullBack": "Notiz zurückholen",
     "delete": "Block löschen",
     "badgeTask": "Erweitert",
-    "badgeSubtask": "Unteraufgabe"
+    "badgeSubtask": "Unteraufgabe",
+    "chooseSelectionCommand": "Für die Auswahl"
   },
   "trash": {
     "back": "Zurück zu den Notizen",
@@ -414,7 +427,8 @@
     "pasteFailed_other": "{{count}} Bilder nicht eingefügt: {{error}}",
     "pasteTooMany": "Höchstens {{max}} Bilder auf einmal, die übrigen wurden nicht eingefügt.",
     "dropOnlyImages": "Nur Bilder lassen sich hineinziehen.",
-    "transcribeDismiss": "Fehler ausblenden"
+    "transcribeDismiss": "Fehler ausblenden",
+    "previewWindow": "Zeilen {{from}}–{{to}} – die ganze Datei gibt es als Download."
   },
   "journal": {
     "opening": "{{date}} wird geöffnet…",

@@ -18,6 +18,7 @@ import {
   Smartphone,
   Eye,
   EyeOff,
+  Highlighter,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -283,6 +284,8 @@ interface ActionBubbleProps {
   onTaskLink: (taskId: string) => void;
   /** An attached file: its text preview off or on again (block.checked: off) */
   onTogglePreview?: () => void;
+  /** A code block or file with marked lines: takes all marks off */
+  onClearMarks?: () => void;
   actions: OutlinerActions;
   t: TFunction<'workspace'>;
 }
@@ -291,7 +294,7 @@ interface ActionBubbleProps {
  * Floating actions of a bullet (back to text, enhanced task, link, extract, delete). Next to a table that
  * fills the width it stays left of the table's + and ⋯, so a tap on them never hits it.
  */
-export function actionBubble({ block, canEdit, hasChildren, content, picking, lockedBy, show, bubbleRef, onDrawingActionsEl, onToText, onTaskLink, onTogglePreview, actions, t }: ActionBubbleProps) {
+export function actionBubble({ block, canEdit, hasChildren, content, picking, lockedBy, show, bubbleRef, onDrawingActionsEl, onToText, onTaskLink, onTogglePreview, onClearMarks, actions, t }: ActionBubbleProps) {
   const { docId, onCopyBlockLink, onExtractBlock, onInlineBlock, onDeleteBlock, onOpenTask } = actions;
   // A voice note's player fills the row's width on phones, so its bubble floats above the row (over the gap and
   // the lower edge of the bullet above, or of the title for the first bullet) instead of covering the time bar
@@ -390,6 +393,20 @@ export function actionBubble({ block, canEdit, hasChildren, content, picking, lo
           data-file-preview-toggle
         >
           {block.checked ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+        </button>
+      )}
+
+      {/* Marked lines of a code block or file preview: all marks off at once */}
+      {canEdit && onClearMarks && (
+        <button
+          type="button"
+          onClick={onClearMarks}
+          className={`${btn} flex items-center justify-center text-faint hover:text-accent rounded-btn transition-colors cursor-pointer`}
+          title={t('code.clearMarks')}
+          aria-label={t('code.clearMarks')}
+          data-clear-marks
+        >
+          <Highlighter className="w-3.5 h-3.5" />
         </button>
       )}
 

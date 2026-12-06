@@ -33,6 +33,8 @@ type noteBullet struct {
 	Checked bool   `json:"checked,omitempty"`
 	// Language: of a code bullet (the editor's id; empty = plain code)
 	Language string `json:"language,omitempty"`
+	// Lines: marked lines of a code bullet or an attached file's preview ("3-5,12")
+	Lines string `json:"lines,omitempty"`
 }
 
 // mcpBulletTypes: the types an agent may give a bullet
@@ -46,6 +48,18 @@ var errMCPType = errors.New("'type': text, todo, h1, h2, h3, numbered, callout, 
 
 // errMCPLanguage: a language for a bullet that is no code bullet
 var errMCPLanguage = errors.New("'language' gibt es nur für Code (type code)")
+
+// errMCPLines: marked lines that are no line list, or on a bullet without lines
+var errMCPLines = errors.New("'lines' markiert Zeilen von Code oder einer angehängten Datei, z. B. 3-5,12 (Zeilen ab 1, höchstens 20 Bereiche)")
+
+// mcpLines reads the marked lines an agent sends for a bullet of type typ (code or file)
+func mcpLines(raw, typ string) (string, error) {
+	lines, ok := blockfmt.NormalizeLines(raw)
+	if !ok || (lines != "" && typ != "code" && typ != blockfmt.KindFile) {
+		return "", errMCPLines
+	}
+	return lines, nil
+}
 
 // errMCPMarkdownAlone: markdown together with the fields of a single bullet
 var errMCPMarkdownAlone = errors.New("'markdown' ersetzt text, type, language und checked, nur eines davon angeben")
@@ -98,6 +112,9 @@ func noteBullets(d *collab.Doc, titles map[string]string) []noteBullet {
 		nb := noteBullet{ID: b.ID, Level: b.Level, Type: b.Type, Text: text, Checked: b.Props.Checked}
 		if b.Type == "code" {
 			nb.Language = b.Props.Lang
+		}
+		if b.Type == "code" || b.Type == blockfmt.KindFile {
+			nb.Lines = b.Props.Lines
 		}
 		out = append(out, nb)
 	}
@@ -253,7 +270,7 @@ func addNoteMarkdown(ctx context.Context, s *Server, userID string, actor *apiAc
 		if b.Type != drawing.BlockType && b.Type != "code" {
 			text = link(text)
 		}
-		props := collab.Props{Checked: b.Checked, Lang: b.Lang}
+		props := collab.Props{Checked: b.Checked, Lang: b.Lang, Lines: b.Lines}
 		ops = append(ops, collab.Op{OpID: domain.NewID("op"), Kind: collab.OpInsert, BlockID: ids[i], ParentID: &parent, OrderKey: keys[i], Type: b.Type, Content: &text, Props: &props})
 	}
 	if err := s.applyNoteOpsCtx(ctx, userID, actor, noteID, ops); err != nil {
@@ -356,14 +373,15 @@ var mcpWriteTools = []mcpTool{
 			"markdown": prop("string", "Several bullets as Markdown, nested (instead of text, type, language and checked)"),
 			"type":     map[string]any{"type": "string", "enum": mcpBulletTypeEnum},
 			"language": prop("string", "For type code: the code's language, e.g. go, python, typescript, bash, sql, json; another name (e.g. pf) is kept as written, without highlighting (optional)"),
+			"lines":    prop("string", "For type code: lines to mark (highlight) for the reader, e.g. \"3-5,12\" (1-based, optional; in markdown as ```yaml {3-5,12})"),
 			"afterId":  prop("string", "Insert right after this bullet, on its level (optional)"),
 			"parentId": prop("string", "Insert as the last child of this bullet (optional; ignored with afterId)"),
 			"checked":  map[string]any{"type": "boolean", "description": "For a to-do: already done"},
 		}),
 		run: func(ctx context.Context, s *Server, userID string, actor *apiActor, args json.RawMessage) (any, error) {
 			var a struct {
-				NoteID, Text, Type, Language, AfterID, ParentID, Markdown string
-				Checked                                                   bool
+				NoteID, Text, Type, Language, AfterID, ParentID, Markdown, Lines string
+				Checked                                                          bool
 			}
 			if err := decodeArgs(args, &a); err != nil {
 				return nil, err
@@ -372,7 +390,7 @@ var mcpWriteTools = []mcpTool{
 				return nil, err
 			}
 			if strings.TrimSpace(a.Markdown) != "" {
-				if a.Text != "" || a.Type != "" || a.Language != "" || a.Checked {
+				if a.Text != "" || a.Type != "" || a.Language != "" || a.Lines != "" || a.Checked {
 					return nil, errMCPMarkdownAlone
 				}
 				return addNoteMarkdown(ctx, s, userID, actor, a.NoteID, a.Markdown, a.AfterID, a.ParentID)
@@ -387,6 +405,10 @@ var mcpWriteTools = []mcpTool{
 				return nil, errMCPLanguage
 			}
 			lang, err := mcpCodeLanguage(a.Language)
+			if err != nil {
+				return nil, err
+			}
+			lines, err := mcpLines(a.Lines, a.Type)
 			if err != nil {
 				return nil, err
 			}
@@ -414,7 +436,7 @@ var mcpWriteTools = []mcpTool{
 			case "code":
 				// The code as written, like the editor's code block; the write path puts a placeholder in place
 				// of a hidden value (collab.Env.CodeText)
-				text, props.Lang = a.Text, lang
+				text, props.Lang, props.Lines = a.Text, lang, lines
 			case "divider":
 				text = ""
 			}
@@ -463,6 +485,7 @@ var mcpWriteTools = []mcpTool{
 			"checked":  map[string]any{"type": "boolean", "description": "To-do done (true) or open (false), optional"},
 			"type":     map[string]any{"type": "string", "enum": mcpBulletTypeEnum},
 			"language": prop("string", "Language of a code bullet (type code), e.g. go, python, bash; another name is kept as written, without highlighting; empty = plain code; optional"),
+			"lines":    prop("string", "Marked (highlighted) lines of a code bullet or an attached file, e.g. \"3-5,12\" (1-based); empty removes the marks; optional"),
 		}),
 		run: func(ctx context.Context, s *Server, userID string, actor *apiActor, args json.RawMessage) (any, error) {
 			var a struct {
@@ -471,6 +494,7 @@ var mcpWriteTools = []mcpTool{
 				Checked          *bool
 				Type             *string
 				Language         *string
+				Lines            *string
 			}
 			if err := decodeArgs(args, &a); err != nil {
 				return nil, err
@@ -526,6 +550,21 @@ var mcpWriteTools = []mcpTool{
 				l := ""
 				lang = &l
 			}
+			var lines *string
+			if a.Lines != nil {
+				l, err := mcpLines(*a.Lines, target)
+				if err != nil {
+					return nil, err
+				}
+				if l != b.Props.Lines {
+					lines = &l
+				}
+				// Marking a file's lines shows its preview again, as in the editor
+				if l != "" && target == blockfmt.KindFile && b.Props.Checked && a.Checked == nil {
+					on := false
+					a.Checked = &on
+				}
+			}
 			// A divider has no text: a bullet that becomes one loses it
 			if target == "divider" {
 				if b.Type == "divider" && a.Text != nil && *a.Text != "" {
@@ -559,8 +598,8 @@ var mcpWriteTools = []mcpTool{
 			if lang != nil && *lang == b.Props.Lang {
 				lang = nil
 			}
-			if a.Checked != nil || a.Type != nil || lang != nil {
-				ops = append(ops, collab.Op{OpID: domain.NewID("op"), Kind: collab.OpSetProps, BlockID: b.ID, Patch: &collab.PropsPatch{Checked: a.Checked, Type: a.Type, Lang: lang}})
+			if a.Checked != nil || a.Type != nil || lang != nil || lines != nil {
+				ops = append(ops, collab.Op{OpID: domain.NewID("op"), Kind: collab.OpSetProps, BlockID: b.ID, Patch: &collab.PropsPatch{Checked: a.Checked, Type: a.Type, Lang: lang, Lines: lines}})
 			}
 			if len(ops) == 0 {
 				return noteResult(s, userID, a.NoteID)

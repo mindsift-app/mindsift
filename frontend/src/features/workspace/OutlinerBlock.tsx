@@ -39,9 +39,12 @@ import { useDismiss } from '../../lib/useDismiss';
 import { useOutlinerActions } from './OutlinerActionsContext';
 import { matchSlashQuery, removeSlashQuery } from '../../lib/slashCommand';
 import { bulletKeyAction } from './bulletKeys';
-import { SlashCommand, SlashMenu, slashCommandsFor } from './SlashMenu';
+import { SlashCommand, SlashMenu, selectionSlashCommandsFor, slashCommandsFor } from './SlashMenu';
+import { InlineMark, toggleMark } from '../../lib/inlineFormat';
 import { actionBubble, bulletControls, ConflictNotice, LockBadge } from './OutlinerBlockParts';
 import { Spinner } from '../../components/Spinner';
+import { showError } from '../../components/ErrorNotice';
+import { MAX_LINE_RANGES, setLines } from '../../lib/lineRanges';
 
 // How long the action bubble stays after the last mouse move over a bullet
 const BUBBLE_IDLE_MS = 1000;
@@ -166,6 +169,9 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
   const canFocus = canEdit || (!!lockedBy && !!canAppendBelow);
   const [slashMatchInfo, setSlashMatchInfo] = useState<{ query: string; slashStart: number; cursor: number } | null>(null);
   const slashSearch = slashMatchInfo ? slashMatchInfo.query : null;
+  // "/" typed with text marked: the menu of commands for the marked text opens and the marking stays (the
+  // "/" and what is typed after it go to the menu's query, not into the text)
+  const [selSlash, setSelSlash] = useState<{ start: number; end: number; query: string } | null>(null);
   const linkBeforeRef = useRef<string>('');
   const linkAfterRef = useRef<string>('');
   // Where the cursor was when the link dialog opened; it goes back there when the dialog is closed
@@ -406,6 +412,7 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
   // bullet's field closes it and still reaches its target (the caret goes into another bullet), and Escape in
   // the field closes only the menu (bulletKeys: closeSlash prevents the default, so no layer below closes)
   useDismiss([slashMenuRef, textareaRef], () => setSlashMatchInfo(null), { active: slashMatchInfo !== null, passThrough: true });
+  useDismiss([slashMenuRef, textareaRef], () => setSelSlash(null), { active: selSlash !== null, passThrough: true });
 
   const renderedTextRef = useRef<HTMLSpanElement | null>(null);
   const viewLayerRef = useRef<HTMLDivElement | null>(null);
@@ -496,16 +503,103 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
   }, [block.type]);
 
   const filteredSlashCommands = useMemo(() => {
+    if (selSlash) return selectionSlashCommandsFor(selSlash.query);
     if (!slashMatchInfo) return [];
     // The command works wherever the slash was typed: at the start, in the middle or at the end
     const restOfBlock = removeSlashQuery(localContent, slashMatchInfo.slashStart, slashMatchInfo.cursor).text.trim();
     return slashCommandsFor(slashMatchInfo.query, restOfBlock, { templates: !!onTemplateCommand, extract: !!onExtractBlock });
-  }, [slashMatchInfo, localContent, onExtractBlock, onTemplateCommand]);
+  }, [selSlash, slashMatchInfo, localContent, onExtractBlock, onTemplateCommand]);
 
   useEffect(() => {
-    if (slashSearch === null) return;
+    if (slashSearch === null && !selSlash) return;
     slashItemRefs.current[slashIndex]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-  }, [slashIndex, slashSearch]);
+  }, [slashIndex, slashSearch, selSlash]);
+
+  // Marked text and "/": the commands for it open instead of a "/" replacing the marking. Not in code, whose
+  // "/" is code.
+  const openSelectionSlash = (ta: HTMLTextAreaElement): boolean => {
+    const start = ta.selectionStart ?? 0;
+    const end = ta.selectionEnd ?? 0;
+    if (!canEdit || start >= end || block.type === 'code' || block.type === 'table') return false;
+    setSlashMatchInfo(null);
+    setSelSlash({ start, end, query: '' });
+    setSlashIndex(0);
+    return true;
+  };
+  const closeSelectionSlash = () => {
+    const sel = selSlash;
+    setSelSlash(null);
+    // The marking is still the one the menu was opened for
+    if (sel) textareaRef.current?.setSelectionRange(sel.start, sel.end);
+  };
+  const typeSelectionQuery = (query: string) => {
+    if (!selSlash) return;
+    setSelSlash({ ...selSlash, query });
+    setSlashIndex(0);
+  };
+  const applySelectionCommand = (cmd: SlashCommand) => {
+    const sel = selSlash;
+    setSelSlash(null);
+    if (!sel) return;
+    const text = localContentRef.current;
+    if (cmd.type === 'link') {
+      // The marked text becomes the link's own text
+      linkBeforeRef.current = text.slice(0, sel.start);
+      linkAfterRef.current = text.slice(sel.end);
+      linkCaretRef.current = sel.start;
+      setLinkLabel(text.slice(sel.start, sel.end).trim());
+      setShowLinkModal(true);
+      return;
+    }
+    const mark: InlineMark = cmd.type === 'inlineCode' ? 'code' : (cmd.type as InlineMark);
+    const next = toggleMark(text, sel.start, sel.end, mark);
+    applyFormattingChange(next.value, next.start, next.end);
+  };
+  // Keys while that menu is open: letters go to its query, the arrows, Enter and Escape steer it
+  const selectionSlashKey = (e: React.KeyboardEvent<HTMLTextAreaElement>): boolean => {
+    if (!selSlash) return false;
+    const n = filteredSlashCommands.length;
+    const stop = () => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    switch (e.key) {
+      case 'Escape':
+        stop();
+        closeSelectionSlash();
+        return true;
+      case 'ArrowDown':
+      case 'ArrowUp':
+        stop();
+        if (n > 0) setSlashIndex((prev) => (prev + (e.key === 'ArrowDown' ? 1 : -1) + n) % n);
+        return true;
+      case 'Enter':
+      case 'Tab':
+        stop();
+        if (filteredSlashCommands[slashIndex]) applySelectionCommand(filteredSlashCommands[slashIndex]);
+        else closeSelectionSlash();
+        return true;
+      case 'Backspace':
+        stop();
+        if (selSlash.query) typeSelectionQuery(selSlash.query.slice(0, -1));
+        else closeSelectionSlash();
+        return true;
+    }
+    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      stop();
+      if (/\s/.test(e.key)) applyOrClose();
+      else typeSelectionQuery(selSlash.query + e.key);
+      return true;
+    }
+    // Anything else (a mobile keyboard's "Unidentified" goes to beforeinput) leaves the text alone
+    if (e.key !== 'Unidentified' && e.key !== 'Shift') setSelSlash(null);
+    return false;
+  };
+  const applyOrClose = () => {
+    if (filteredSlashCommands[slashIndex]) applySelectionCommand(filteredSlashCommands[slashIndex]);
+    else closeSelectionSlash();
+  };
+  const selectionSlashKeyRef = useLatestRef({ selSlash, openSelectionSlash, typeSelectionQuery, closeSelectionSlash, applyOrClose });
 
   const applySlashCommand = (cmd: SlashCommand) => {
     if (blurSlashTimerRef.current !== null) {
@@ -596,6 +690,22 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
       localContentRef.current = content;
       refocusAfterTypeChangeRef.current = true;
       flushSlash(content, { type: 'table', lang: '', checked: false, taskId: '' });
+      return;
+    }
+
+    if (cmd.type === 'highlight' || cmd.type === 'bold' || cmd.type === 'italic') {
+      // Without marked text: /highlight marks the whole bullet (or takes the marking off), bold and italic
+      // put their pair in where the command was typed, the cursor between
+      const whole = cmd.type === 'highlight' && clean.trim() !== '';
+      const next = whole
+        ? toggleMark(clean, clean.length - clean.trimStart().length, clean.trimEnd().length, 'highlight')
+        : toggleMark(clean, caret, caret, cmd.type);
+      const at = whole ? next.value.length : next.start;
+      pendingCaretRef.current = at;
+      refocusCaretRef.current = at;
+      setLocalContent(next.value);
+      localContentRef.current = next.value;
+      flushSlash(next.value);
       return;
     }
 
@@ -989,7 +1099,23 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
       if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') {
         e.preventDefault();
         runHistory(e.inputType === 'historyRedo');
+        return;
       }
+      // Phone keyboards send no usable key events: the menu for marked text opens and is typed into here
+      const sel = selectionSlashKeyRef.current;
+      if (sel.selSlash) {
+        if (e.inputType === 'insertText' && e.data) {
+          e.preventDefault();
+          if (/\s/.test(e.data)) sel.applyOrClose();
+          else sel.typeSelectionQuery(sel.selSlash.query + e.data);
+        } else if (e.inputType === 'deleteContentBackward') {
+          e.preventDefault();
+          if (sel.selSlash.query) sel.typeSelectionQuery(sel.selSlash.query.slice(0, -1));
+          else sel.closeSelectionSlash();
+        }
+        return;
+      }
+      if (e.inputType === 'insertText' && e.data === '/' && sel.openSelectionSlash(el)) e.preventDefault();
     };
     el.addEventListener('beforeinput', onBeforeInput);
     return () => el.removeEventListener('beforeinput', onBeforeInput);
@@ -1010,6 +1136,17 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
     }, 150);
   });
   const changeTableLines = useLatestCallback((lines: TableLines) => flushDebounce(localContentRef.current, { lang: lines }));
+  // Marked lines of a code block or a file's preview, and the height dragged at their bottom edge (for
+  // everyone, like the text). Marking a file's line shows its preview again.
+  const markLines = useLatestCallback((from: number, to: number, mark: boolean) => {
+    const next = setLines(latestBlockRef.current.lines, from, to, mark);
+    if (next === null) {
+      showError(t('code.tooManyMarks', { count: MAX_LINE_RANGES }));
+      return;
+    }
+    flushDebounce(localContentRef.current, latestBlockRef.current.type === 'file' ? { lines: next, checked: false } : { lines: next });
+  });
+  const changeHeight = useLatestCallback((height: number) => flushDebounce(localContentRef.current, { height }));
   const leaveTable = useLatestCallback((direction: 'up' | 'down') => {
     if (debounceTimerRef.current !== null) flushDebounce(localContentRef.current);
     onNavigateFocusRef.current(block.id, direction);
@@ -1056,6 +1193,11 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
   // Ctrl/Cmd+Z and Y, Enter, Tab, Backspace, the arrows and the slash menu: bulletKeyAction decides, this does it
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (mention.handleKeyDown(e, localContentRef.current, applyMention)) return;
+    if (selectionSlashKey(e)) return;
+    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && openSelectionSlash(e.currentTarget)) {
+      e.preventDefault();
+      return;
+    }
     const selection = (el: HTMLTextAreaElement) => ({ start: el.selectionStart, end: el.selectionEnd, value: el.value });
     const field = textareaRef.current;
     const action = bulletKeyAction(e, {
@@ -1424,6 +1566,10 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
             canIndent={canIndentRow}
             canOutdent={canOutdentRow}
             onFocusChange={(focused) => (focused ? onFocusBlock?.(block.id) : onBlurBlock?.(block.id))}
+            lines={block.lines}
+            onMarkLines={markLines}
+            height={block.height}
+            onChangeHeight={changeHeight}
           />
         ) : block.type === 'audio' ? (
           <AudioBlock
@@ -1570,6 +1716,8 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
               flushDebounce(newContent);
             }}
             onChangeLang={(lang) => flushDebounce(localContent, { lang })}
+            onMarkLines={markLines}
+            onChangeHeight={changeHeight}
             onConvertToText={() => flushDebounce(localContent, { type: 'bullet' })}
             handleFocus={handleFocus}
             handleBlur={handleBlur}
@@ -1745,8 +1893,15 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
 
         {canEdit && <MentionMenu mention={mention} text={localContent} apply={applyMention} className="absolute left-0 top-full mt-1" />}
 
-        {slashSearch !== null && canEdit && (
-          <SlashMenu commands={filteredSlashCommands} index={slashIndex} menuRef={slashMenuRef} itemRefs={slashItemRefs} onApply={applySlashCommand} />
+        {(slashSearch !== null || selSlash !== null) && canEdit && (
+          <SlashMenu
+            commands={filteredSlashCommands}
+            index={slashIndex}
+            menuRef={slashMenuRef}
+            itemRefs={slashItemRefs}
+            onApply={selSlash ? applySelectionCommand : applySlashCommand}
+            query={selSlash ? selSlash.query : undefined}
+          />
         )}
       </div>
 
@@ -1766,11 +1921,15 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
         onDrawingActionsEl: setDrawingActionsEl,
         onToText: () => {
           refocusAfterTypeChangeRef.current = true;
-          flushDebounce(localContent, block.type === 'todo' ? { type: 'bullet', checked: false, taskId: '' } : { type: 'bullet', checked: false });
+          flushDebounce(
+            localContent,
+            block.type === 'todo' ? { type: 'bullet', checked: false, taskId: '' } : { type: 'bullet', checked: false, lines: '', height: 0 }
+          );
         },
         onTaskLink: (taskId) => onUpdateBlockRef.current({ ...latestBlockRef.current, content: localContent, taskId, type: 'todo' }, true),
         // A file bullet keeps "preview off" in checked, which it does not use otherwise
         onTogglePreview: () => flushDebounce(localContent, { checked: !block.checked }),
+        onClearMarks: block.lines && (block.type === 'code' || block.type === 'file') ? () => flushDebounce(localContent, { lines: '' }) : undefined,
         t,
         actions,
       })}

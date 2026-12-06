@@ -21,6 +21,9 @@ import {
   Table as TableIcon,
   LayoutTemplate,
   Paperclip,
+  Highlighter,
+  LetterB,
+  Italic,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
@@ -33,7 +36,7 @@ import { slashCommandFitsText } from '../../lib/slashCommand';
 // The commands of a bullet's slash menu (OutlinerBlock), which of them fit, and the menu itself
 
 export interface SlashCommand {
-  type: BlockType | 'link' | 'secret' | 'dictation' | 'extract' | 'template';
+  type: BlockType | 'link' | 'secret' | 'dictation' | 'extract' | 'template' | 'highlight' | 'bold' | 'italic' | 'inlineCode';
   readonly label: string;
   readonly desc: string;
   icon: React.ReactNode;
@@ -53,6 +56,11 @@ function slashRank(c: SlashCommand, q: string): number {
   if ((c.aliases || []).some((a) => a.includes(q))) return 3;
   return 4;
 }
+
+// Names of the markings in every language of the app, so "/markieren" or "/fett" find them
+const HIGHLIGHT_ALIASES = ['markieren', 'markierung', 'marker', 'textmarker', 'mark', 'hervorheben', 'resaltar', 'marcar', 'surligner', 'evidenzia', 'evidenziare'];
+const BOLD_ALIASES = ['fett', 'strong', 'negrita', 'gras', 'grassetto'];
+const ITALIC_ALIASES = ['kursiv', 'cursiva', 'italique', 'corsivo', 'em'];
 
 const SLASH_COMMANDS: SlashCommand[] = [
   { type: 'todo', label: '/todo', get desc() { return i18n.t('workspace:slash.todo'); }, icon: <ListTodo className="w-3.5 h-3.5" /> },
@@ -78,6 +86,12 @@ const SLASH_COMMANDS: SlashCommand[] = [
   { type: 'dictation', label: '/diktat', get desc() { return i18n.t('workspace:slash.dictation'); }, icon: <AudioLines className="w-3.5 h-3.5" />, media: true, aliases: ['dictate'] },
   // A template's bullets (lib/noteTemplate.ts): named in the app's language, every language's name finds it
   { type: 'template', get label() { return `/${i18n.t('workspace:slash.templateName')}`; }, get desc() { return i18n.t('workspace:slash.template'); }, icon: <LayoutTemplate className="w-3.5 h-3.5" />, aliases: ['template', 'vorlage', 'plantilla', 'modèle', 'modele', 'modello'] },
+  // Last, so the commands that were there first keep their short names (/i is /image)
+  // Markings in the text: without marked text the whole bullet is highlighted, bold and italic put their
+  // pair in at the cursor (selectionSlashCommandsFor: the same with marked text)
+  { type: 'highlight', label: '/highlight', get desc() { return i18n.t('workspace:slash.highlight'); }, icon: <Highlighter className="w-3.5 h-3.5" />, aliases: HIGHLIGHT_ALIASES },
+  { type: 'bold', label: '/bold', get desc() { return i18n.t('workspace:slash.bold'); }, icon: <LetterB className="w-3.5 h-3.5" />, aliases: BOLD_ALIASES },
+  { type: 'italic', label: '/italic', get desc() { return i18n.t('workspace:slash.italic'); }, icon: <Italic className="w-3.5 h-3.5" />, aliases: ITALIC_ALIASES },
 ];
 
 /**
@@ -111,6 +125,24 @@ export function slashCommandsFor(query: string, restOfBlock: string, { templates
   }).sort((a, b) => slashRank(a, cmdQuery) - slashRank(b, cmdQuery));
 }
 
+// With text marked in the bullet, "/" opens these instead (the marking stays): they work on the marked
+// text. /code makes it inline code there (without a marking /code is the code block), /link its link text.
+const SELECTION_COMMANDS: SlashCommand[] = [
+  { type: 'highlight', label: '/highlight', get desc() { return i18n.t('workspace:slash.selHighlight'); }, icon: <Highlighter className="w-3.5 h-3.5" />, aliases: HIGHLIGHT_ALIASES },
+  { type: 'bold', label: '/bold', get desc() { return i18n.t('workspace:slash.selBold'); }, icon: <LetterB className="w-3.5 h-3.5" />, aliases: BOLD_ALIASES },
+  { type: 'italic', label: '/italic', get desc() { return i18n.t('workspace:slash.selItalic'); }, icon: <Italic className="w-3.5 h-3.5" />, aliases: ITALIC_ALIASES },
+  { type: 'inlineCode', label: '/code', get desc() { return i18n.t('workspace:slash.selCode'); }, icon: <Code className="w-3.5 h-3.5" />, aliases: ['inline', 'mono'] },
+  { type: 'link', label: '/link', get desc() { return i18n.t('workspace:slash.selLink'); }, icon: <LinkIcon className="w-3.5 h-3.5" /> },
+];
+
+/** The commands for marked text, for the query typed after the "/", best match first. */
+export function selectionSlashCommandsFor(query: string): SlashCommand[] {
+  const q = query.toLowerCase();
+  return SELECTION_COMMANDS.filter(
+    (c) => c.label.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q) || (c.aliases || []).some((a) => a.includes(q))
+  ).sort((a, b) => slashRank(a, q) - slashRank(b, q));
+}
+
 /** The menu under the bullet's text while a "/query" is typed; index: the command Enter takes. */
 export const SlashMenu: React.FC<{
   commands: SlashCommand[];
@@ -118,15 +150,22 @@ export const SlashMenu: React.FC<{
   menuRef: React.RefObject<HTMLDivElement | null>;
   itemRefs: React.RefObject<(HTMLButtonElement | null)[]>;
   onApply: (cmd: SlashCommand) => void;
-}> = ({ commands, index, menuRef, itemRefs, onApply }) => {
+  /** For marked text the typed "/query" is not in the text: the menu shows it */
+  query?: string;
+}> = ({ commands, index, menuRef, itemRefs, onApply, query }) => {
   const { t } = useTranslation('workspace');
   return (
     <div
       ref={menuRef}
       className="absolute left-0 top-8 z-40 w-72 max-w-[calc(100vw-2rem)] panel-surface shadow-panel border border-border rounded-card p-1"
     >
-      <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-faint border-b border-border mb-1">
-        {t('block.chooseCommand')}
+      <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-faint border-b border-border mb-1 flex items-center gap-2">
+        <span className="truncate">{query !== undefined ? t('block.chooseSelectionCommand') : t('block.chooseCommand')}</span>
+        {query !== undefined && (
+          <span className="ml-auto font-mono normal-case tracking-normal text-main" data-slash-query>
+            /{query}
+          </span>
+        )}
       </div>
       <div className="max-h-48 overflow-y-auto space-y-0.5">
         {commands.map((cmd, i) => (

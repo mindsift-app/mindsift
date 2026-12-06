@@ -13,7 +13,11 @@
     "copyTitle": "Copiar al portapapeles",
     "copy": "Copiar",
     "plain": "Texto",
-    "useTyped": "Usar «{{name}}» como lenguaje (sin resaltado)"
+    "useTyped": "Usar «{{name}}» como lenguaje (sin resaltado)",
+    "markHint": "Doble clic en un número de línea marca la línea; con Mayús, un rango",
+    "resizeHint": "Arrastra para cambiar la altura; doble clic: automática",
+    "tooManyMarks": "Como máximo {{count}} rangos marcados por punto",
+    "clearMarks": "Quitar marcas"
   },
   "table": {
     "menu": "Tabla: líneas y columnas",
@@ -138,7 +142,15 @@
     "secret": "Ocultar un valor (contraseña, token …)",
     "drawing": "Dibujo, diagrama, mapa mental",
     "templateName": "plantilla",
-    "template": "Insertar el contenido de una plantilla"
+    "template": "Insertar el contenido de una plantilla",
+    "highlight": "Resaltar todo el punto",
+    "bold": "Escribir en negrita",
+    "italic": "Escribir en cursiva",
+    "selHighlight": "Resaltar la selección",
+    "selBold": "Selección en negrita",
+    "selItalic": "Selección en cursiva",
+    "selCode": "Selección como código en línea",
+    "selLink": "Selección como texto del enlace"
   },
   "block": {
     "expand": "Desplegar subpuntos (Ctrl+clic: todos los niveles)",
@@ -173,7 +185,8 @@
     "pullBack": "Recuperar nota",
     "delete": "Eliminar bloque",
     "badgeTask": "Ampliada",
-    "badgeSubtask": "Subtarea"
+    "badgeSubtask": "Subtarea",
+    "chooseSelectionCommand": "Para la selección"
   },
   "trash": {
     "back": "Volver a las notas",
@@ -417,7 +430,8 @@
     "pasteFailed_other": "{{count}} imágenes no pegadas: {{error}}",
     "pasteTooMany": "Como máximo {{max}} imágenes a la vez, las demás no se han pegado.",
     "dropOnlyImages": "Solo se pueden arrastrar imágenes.",
-    "transcribeDismiss": "Ocultar error"
+    "transcribeDismiss": "Ocultar error",
+    "previewWindow": "Líneas {{from}}–{{to}} – descarga el archivo completo."
   },
   "journal": {
     "opening": "Abriendo {{date}}…",

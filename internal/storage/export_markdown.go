@@ -232,6 +232,19 @@ func taskMarkdownLine(t domain.Thought) string {
 	return sb.String()
 }
 
+// fenceInfo is a code fence's info string: the language, then the marked lines in braces
+// ("yaml {3-5,12}", as in lib/outlineMarkdown.ts)
+func fenceInfo(b domain.DocumentBlock) string {
+	lines, ok := blockfmt.NormalizeLines(b.Lines)
+	if !ok || lines == "" || b.Type != "code" {
+		return b.Lang
+	}
+	if b.Lang == "" {
+		return "{" + lines + "}"
+	}
+	return b.Lang + " {" + lines + "}"
+}
+
 // vaultCalloutKind: the Obsidian callout for each callout-like block type
 var vaultCalloutKind = map[string]string{"callout": "note", "warning": "warning", "error": "failure"}
 
@@ -286,6 +299,10 @@ func blocksToVaultMarkdown(blocks []domain.DocumentBlock, attachment func(id str
 				}
 			}
 		}
+		// An attached file's marked lines as the link's fragment, which the import takes back
+		if b.Type == blockfmt.KindFile && b.Lines != "" {
+			content = blockfmt.WithLinesFragment(content, b.Lines)
+		}
 		// Soft line breaks continue the list item, aligned under its text
 		cont := func(text, prefix string) string {
 			return strings.ReplaceAll(text, "\n", "\n"+indent+prefix)
@@ -307,7 +324,7 @@ func blocksToVaultMarkdown(blocks []domain.DocumentBlock, attachment func(id str
 				lift = 1
 				continue
 			case "code":
-				sb.WriteString("\n```" + b.Lang + "\n" + content + "\n```\n\n")
+				sb.WriteString("\n```" + fenceInfo(b) + "\n" + content + "\n```\n\n")
 				lift = 1
 				continue
 			case "table":
@@ -319,7 +336,7 @@ func blocksToVaultMarkdown(blocks []domain.DocumentBlock, attachment func(id str
 		switch b.Type {
 		case "code":
 			// Fenced block nested under the previous list item
-			sb.WriteString(indent + "```" + b.Lang + "\n" + indent + strings.ReplaceAll(content, "\n", "\n"+indent) + "\n" + indent + "```\n")
+			sb.WriteString(indent + "```" + fenceInfo(b) + "\n" + indent + strings.ReplaceAll(content, "\n", "\n"+indent) + "\n" + indent + "```\n")
 		case "table":
 			// Indented below the list item it belongs to; Markdown needs the blank lines around a table
 			sb.WriteString("\n" + indent + strings.ReplaceAll(blockfmt.NormalizeTable(content), "\n", "\n"+indent) + "\n\n")

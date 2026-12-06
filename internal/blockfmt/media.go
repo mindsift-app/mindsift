@@ -75,12 +75,15 @@ func MediaExt(mime string) string {
 // An image whose size was set by hand carries its displayed width in CSS pixels after an unescaped "|"
 // at the end of the caption, as Obsidian does: ![caption|320](media:id). A "|" in the caption itself is
 // escaped (`\|`). Width is 0 for the default size (and always for audio).
+// A link may carry marked lines as its fragment, [log.txt](media:id#L3-L5,L12), as copied or exported
+// (the stored content never has one: the block's Lines property holds the marks); Fragment is it then.
 type MediaRef struct {
 	ID, Caption string
 	Width       int
+	Fragment    string
 }
 
-var mediaRefRe = regexp.MustCompile(`^!?\[((?:[^\]\\]|\\.)*)\]\(media:(med_[0-9a-f]+)\)$`)
+var mediaRefRe = regexp.MustCompile(`^!?\[((?:[^\]\\]|\\.)*)\]\(media:(med_[0-9a-f]+)(?:#([Ll0-9,-]*))?\)$`)
 var mediaRefEsc = regexp.MustCompile(`\\(.)`)
 
 // mediaWidthRe: the width at the end of the still escaped caption. Everything before it is plain
@@ -100,7 +103,31 @@ func ParseMediaContent(content string) (MediaRef, bool) {
 	if strings.HasPrefix(content, "!") {
 		caption, width = splitMediaWidth(caption)
 	}
-	return MediaRef{ID: m[2], Caption: mediaRefEsc.ReplaceAllString(caption, "$1"), Width: width}, true
+	return MediaRef{ID: m[2], Caption: mediaRefEsc.ReplaceAllString(caption, "$1"), Width: width, Fragment: m[3]}, true
+}
+
+// mediaFragmentRe: the fragment of marked lines at the end of a file link
+var mediaFragmentRe = regexp.MustCompile(`(\(media:med_[0-9a-f]+)#([Ll0-9,-]*)\)$`)
+
+// SplitLinesFragment takes the marked lines off a file link's content ("[a.log](media:id#L3-L5)" →
+// "[a.log](media:id)", "3-5"); content without a fragment comes back as it is with "".
+func SplitLinesFragment(content string) (string, string) {
+	trimmed := strings.TrimSpace(content)
+	m := mediaFragmentRe.FindStringSubmatchIndex(trimmed)
+	if m == nil {
+		return content, ""
+	}
+	frag := trimmed[m[4]:m[5]]
+	return trimmed[:m[3]] + ")", ParseLinesFragment(frag)
+}
+
+// WithLinesFragment adds marked lines to a file link's content as its fragment (for copies and exports).
+func WithLinesFragment(content, lines string) string {
+	frag := LinesFragment(lines)
+	if frag == "" || !strings.HasSuffix(content, ")") {
+		return content
+	}
+	return strings.TrimSuffix(content, ")") + "#" + frag + ")"
 }
 
 // splitMediaWidth separates the width from an image's (escaped) caption; 0 when there is none.

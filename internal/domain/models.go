@@ -713,6 +713,8 @@ type DocumentBlock struct {
 	Content    string  `json:"content"`
 	Checked    bool    `json:"checked,omitempty"`
 	Lang       string  `json:"lang,omitempty"`
+	Lines      string  `json:"lines,omitempty"`  // marked lines of a code block or file preview ("3-5,12")
+	Height     int     `json:"height,omitempty"` // height of a code block or file preview in CSS px, 0 = automatic
 	Level      int     `json:"level"`
 	Position   float64 `json:"position"`
 	Collapsed  bool    `json:"collapsed,omitempty"`

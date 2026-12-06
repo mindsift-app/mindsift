@@ -13,7 +13,11 @@
     "copyTitle": "Copia negli appunti",
     "copy": "Copia",
     "plain": "Testo",
-    "useTyped": "Usa «{{name}}» come linguaggio (senza evidenziazione)"
+    "useTyped": "Usa «{{name}}» come linguaggio (senza evidenziazione)",
+    "markHint": "Doppio clic su un numero di riga per evidenziarla, con Maiusc un intervallo",
+    "resizeHint": "Trascina per cambiare l'altezza; doppio clic: automatica",
+    "tooManyMarks": "Al massimo {{count}} intervalli evidenziati per punto",
+    "clearMarks": "Rimuovi evidenziazioni"
   },
   "table": {
     "menu": "Tabella: linee e colonne",
@@ -138,7 +142,15 @@
     "secret": "Nascondi un valore (password, token …)",
     "drawing": "Disegno, diagramma, mappa mentale",
     "templateName": "modello",
-    "template": "Inserisci il contenuto di un modello"
+    "template": "Inserisci il contenuto di un modello",
+    "highlight": "Evidenzia tutto il punto",
+    "bold": "Scrivi in grassetto",
+    "italic": "Scrivi in corsivo",
+    "selHighlight": "Evidenzia la selezione",
+    "selBold": "Selezione in grassetto",
+    "selItalic": "Selezione in corsivo",
+    "selCode": "Selezione come codice in linea",
+    "selLink": "Selezione come testo del link"
   },
   "block": {
     "expand": "Espandi sottopunti (Ctrl+clic: tutti i livelli)",
@@ -173,7 +185,8 @@
     "pullBack": "Recupera nota",
     "delete": "Elimina blocco",
     "badgeTask": "Estesa",
-    "badgeSubtask": "Sottoattività"
+    "badgeSubtask": "Sottoattività",
+    "chooseSelectionCommand": "Per la selezione"
   },
   "trash": {
     "back": "Torna alle note",
@@ -417,7 +430,8 @@
     "pasteFailed_other": "{{count}} immagini non incollate: {{error}}",
     "pasteTooMany": "Al massimo {{max}} immagini alla volta, le altre non sono state incollate.",
     "dropOnlyImages": "Si possono trascinare solo immagini.",
-    "transcribeDismiss": "Nascondi errore"
+    "transcribeDismiss": "Nascondi errore",
+    "previewWindow": "Righe {{from}}–{{to}} – scarica l'intero file."
   },
   "journal": {
     "opening": "Apertura di {{date}}…",

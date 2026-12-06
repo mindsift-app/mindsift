@@ -195,6 +195,15 @@ const it: HelpContent = {
             </p>
           </div>
           <div className="pt-2 border-t border-border">
+            <span className="font-semibold text-main block mb-1">Evidenziare:</span>
+            <p className="text-xs">
+              Seleziona del testo in un punto e digita <code className="text-accent font-mono">/</code>: si apre il menu per la selezione e la selezione resta. <code className="text-accent font-mono">/highlight</code> (anche /evidenzia) la evidenzia a colori, <code className="text-accent font-mono">/bold</code> (/grassetto) e <code className="text-accent font-mono">/italic</code> (/corsivo) la formattano, <code className="text-accent font-mono">/code</code> la rende codice in linea, <code className="text-accent font-mono">/link</code> testo del link. Applicato di nuovo, lo stesso comando toglie la formattazione; Esc chiude il menu. Senza selezione, /highlight evidenzia tutto il punto e /code resta il blocco di codice. Nel testo l'evidenziazione si scrive <code className="text-accent font-mono">==testo==</code>, come in Obsidian.
+            </p>
+            <p className="text-xs mt-1">
+              Nei blocchi di codice e nell'anteprima dei file allegati, un doppio clic (doppio tocco sul telefono) su un numero di riga evidenzia tutta la riga, con Maiusc un intervallo; un altro doppio clic toglie l'evidenziazione. Tutti quelli che vedono la nota vedono le evidenziazioni. Un'anteprima chiusa inizia dalla prima riga evidenziata. «Rimuovi evidenziazioni» nelle azioni del punto le toglie tutte. Trascina il bordo inferiore per rendere codice e anteprima più alti o più bassi; un doppio clic lì ripristina l'altezza automatica.
+            </p>
+          </div>
+          <div className="pt-2 border-t border-border">
             <span className="font-semibold text-main block mb-1">Formattazione immediata durante la scrittura:</span>
             <ul className="space-y-1 text-xs">
               <li><code className="text-accent font-mono">[] </code> o <code className="text-accent font-mono">[ ] </code> all'inizio della riga lo trasforma subito in una casella to-do da spuntare.</li>

@@ -438,22 +438,32 @@ func (s *Server) toNoteView(d *domain.Document) noteView {
 
 // noteMarkdown renders the bullets as an indented Markdown list; images, recordings and attached files
 // become a placeholder with their caption (the agent cannot open the files), drawings a description in words,
-// links to notes [[current title]] without ids (titles: storage.DocTitles of the user).
+// links to notes [[current title]] without ids (titles: storage.DocTitles of the user). Marked lines of a
+// code block stand in its fence ("```yaml {3-5}"); those of an attached text file follow its placeholder
+// as a code block of their own, each with its number (markedFileLines).
 func (s *Server) noteMarkdown(blocks []domain.DocumentBlock, titles map[string]string) string {
-	out := make([]domain.DocumentBlock, len(blocks))
-	for i, b := range blocks {
+	out := make([]domain.DocumentBlock, 0, len(blocks))
+	for _, b := range blocks {
 		b.Content = s.store.ReadableMentions(storage.ReadableWikiLinks(b.Content, titles))
+		var marked string
 		if blockfmt.IsMediaBlock(b.Type) {
 			label := map[string]string{"image": "Bild", "audio": "Aufnahme", blockfmt.KindFile: "Datei"}[b.Type]
 			if ref, ok := blockfmt.ParseMediaContent(b.Content); ok && ref.Caption != "" {
 				label += ": " + ref.Caption
+			}
+			if b.Type == blockfmt.KindFile && b.Lines != "" {
+				marked = s.markedFileLines(b.DocumentID, b.Content, b.Lines)
+				label += ", markierte Zeilen " + b.Lines
 			}
 			b.Type, b.Content = "paragraph", "["+label+"]"
 		}
 		if b.Type == drawing.BlockType {
 			b.Type, b.Content = "paragraph", drawing.Describe(b.Content)
 		}
-		out[i] = b
+		out = append(out, b)
+		if marked != "" {
+			out = append(out, domain.DocumentBlock{Type: "code", Content: marked, Level: b.Level + 1})
+		}
 	}
 	return storage.BlocksToVaultMarkdown(out)
 }

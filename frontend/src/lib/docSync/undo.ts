@@ -14,7 +14,7 @@ export type UndoCheck =
   | { kind: 'alive'; blockId: string; content: string }
   | { kind: 'deleted'; ids: string[] }
   | { kind: 'place'; blockId: string; parentId: string; orderKey: string; restoreParent: string }
-  | { kind: 'props'; blockId: string; type: string; checked: boolean; collapsed: boolean; lang: string }
+  | { kind: 'props'; blockId: string; type: string; checked: boolean; collapsed: boolean; lang: string; lines: string; height: number }
   | { kind: 'title'; title: string };
 
 export interface UndoStep {
@@ -60,10 +60,26 @@ export function buildStep(before: Doc, ops: Op[], at: number): UndoStep | null {
           inverse.push({
             kind: 'set_props',
             blockId: post.id,
-            patch: { type: preCopy.type, checked: !!p.checked, collapsed: !!p.collapsed, lang: p.lang || '' },
+            patch: {
+              type: preCopy.type,
+              checked: !!p.checked,
+              collapsed: !!p.collapsed,
+              lang: p.lang || '',
+              lines: p.lines || '',
+              height: p.height || 0,
+            },
           });
           const q = normProps(post.props);
-          checks.push({ kind: 'props', blockId: post.id, type: post.type, checked: !!q.checked, collapsed: !!q.collapsed, lang: q.lang || '' });
+          checks.push({
+            kind: 'props',
+            blockId: post.id,
+            type: post.type,
+            checked: !!q.checked,
+            collapsed: !!q.collapsed,
+            lang: q.lang || '',
+            lines: q.lines || '',
+            height: q.height || 0,
+          });
         }
         break;
       case 'move':
@@ -135,7 +151,10 @@ export function failedChecks(d: Doc, step: UndoStep): string[] {
           !b ||
           b.deleted ||
           b.type !== c.type ||
-          !propsEqual(normProps({ checked: b.props.checked, collapsed: b.props.collapsed, lang: b.props.lang }), normProps({ checked: c.checked, collapsed: c.collapsed, lang: c.lang }))
+          !propsEqual(
+            normProps({ ...b.props, conflictOf: undefined, conflictAuthor: undefined }),
+            normProps({ checked: c.checked, collapsed: c.collapsed, lang: c.lang, lines: c.lines, height: c.height })
+          )
         ) {
           failed.push(c.blockId);
         }
