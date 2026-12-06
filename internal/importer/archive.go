@@ -56,12 +56,10 @@ func readZipNotes(r io.ReaderAt, size int64, plan *Plan) ([]zipNote, []string, s
 			continue
 		}
 		if !strings.EqualFold(path.Ext(name), ".md") {
-			if !importMediaExt[strings.ToLower(path.Ext(name))] {
-				plan.Skip(name, "kein Markdown und kein Bild/Audio (z. B. PDFs werden nicht importiert)")
-				continue
-			}
+			// Every other file is a candidate: images and recordings, drawings, and anything a note embeds
+			// (![[bericht.pdf]]), which becomes an attached file; files no note shows are skipped later
 			if f.UncompressedSize64 > maxImportMediaBytes {
-				plan.Skip(name, "zu groß (max. 100 MB pro Bild oder Aufnahme)")
+				plan.Skip(name, "zu groß (max. 100 MB pro Datei)")
 				continue
 			}
 			if packedTooWell(f) {

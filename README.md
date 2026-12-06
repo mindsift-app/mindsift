@@ -6,7 +6,7 @@
 [![Self-Hosted](https://img.shields.io/badge/100%25-Self--Hosted-2563eb?style=flat-square)](#quick-start)
 [![Docker](https://img.shields.io/badge/Deployment-Single%20Container-2496ed?style=flat-square&logo=docker&logoColor=white)](#quick-start)
 [![License](https://img.shields.io/badge/License-AGPLv3-6b7280?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-v0.99.4-16a34a?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-v0.100.0-16a34a?style=flat-square)](CHANGELOG.md)
 
 **Nested notes you write together, tasks with a board and a calendar, shared lists, and an inbox for everything that has no place yet.**
 One container, one SQLite file, your server.
@@ -221,6 +221,7 @@ The most important settings (all of them are in [`.env.example`](.env.example); 
 | `MEDIA_QUOTA_MB` | admin UI decides (`0`) | Media storage per person in MB, `0` = unlimited |
 | `MEDIA_MAX_AUDIO_MB` | admin UI decides (`7`) | Largest audio file in a note in MB, recorded or uploaded (a recording ends on its own before the limit); set, it locks the admin setting |
 | `MEDIA_AUDIO_UPLOADS` | admin UI decides (`true`) | `false` refuses audio files from the device; notes then only take recordings made in the app |
+| `MEDIA_FILES`, `MEDIA_MAX_FILE_MB` | admin UI decides (`true`, `25`) | `false` refuses new file attachments in notes (logs, archives, documents); the size limit is in MB (1–10000). Set, each locks its admin setting |
 | `UPDATE_CHECK` | `true` | `false` stops the daily look for a new MindSift release (admins get a hint); no request goes out then |
 | `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` | empty | Outgoing proxy for OIDC, the update check, webhooks, push, link previews and image copies; MindSift still checks each target's addresses itself before handing it over, and needs DNS for that ([limits](Doku/security.md#nothing-reaches-into-your-network)) |
 | `BACKUP_EXCLUDE_SECRETS_KEY` | `false` | `true` keeps `secrets.key` out of the server backups (keep the key separately then); by default it is included, so a move needs no manual step |

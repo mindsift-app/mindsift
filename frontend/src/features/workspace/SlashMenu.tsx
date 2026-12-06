@@ -20,12 +20,13 @@ import {
   KeyRound,
   Table as TableIcon,
   LayoutTemplate,
+  Paperclip,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
 import { BlockType } from '../../lib/types';
 import { currentVoiceConfig } from '../../lib/voice';
-import { imagesAllowed } from '../../lib/media';
+import { filesAllowed, imagesAllowed } from '../../lib/media';
 import { isNoteLinkOnly } from '../../lib/wikiLink';
 import { slashCommandFitsText } from '../../lib/slashCommand';
 
@@ -73,6 +74,7 @@ const SLASH_COMMANDS: SlashCommand[] = [
   { type: 'image', label: '/image', get desc() { return i18n.t('workspace:slash.image'); }, icon: <ImageIcon className="w-3.5 h-3.5" />, media: true, aliases: ['bild', 'foto'] },
   { type: 'drawing', label: '/canvas', get desc() { return i18n.t('workspace:slash.drawing'); }, icon: <Shapes className="w-3.5 h-3.5" />, aliases: ['draw', 'sketch', 'diagram', 'zeichnung', 'skizze'] },
   { type: 'audio', label: '/audio', get desc() { return i18n.t('workspace:slash.audio'); }, icon: <Mic className="w-3.5 h-3.5" />, media: true, aliases: ['sprachnotiz'] },
+  { type: 'file', label: '/file', get desc() { return i18n.t('workspace:slash.file'); }, icon: <Paperclip className="w-3.5 h-3.5" />, media: true, aliases: ['datei', 'anhang', 'attachment', 'upload', 'archivo', 'adjunto', 'fichier', 'joindre', 'allegato', 'zip', 'log'] },
   { type: 'dictation', label: '/diktat', get desc() { return i18n.t('workspace:slash.dictation'); }, icon: <AudioLines className="w-3.5 h-3.5" />, media: true, aliases: ['dictate'] },
   // A template's bullets (lib/noteTemplate.ts): named in the app's language, every language's name finds it
   { type: 'template', get label() { return `/${i18n.t('workspace:slash.templateName')}`; }, get desc() { return i18n.t('workspace:slash.template'); }, icon: <LayoutTemplate className="w-3.5 h-3.5" />, aliases: ['template', 'vorlage', 'plantilla', 'modèle', 'modele', 'modello'] },
@@ -101,6 +103,7 @@ export function slashCommandsFor(query: string, restOfBlock: string, { templates
     }
     // Switched off by the administration: no new images
     if (c.type === 'image' && !imagesAllowed()) return false;
+    if (c.type === 'file' && !filesAllowed()) return false;
     if (c.type === 'extract' && (!extract || isNoteLinkOnly(restOfBlock))) return false;
 
     // Type changes take the bullet's text along; divider, image, audio and drawing need an empty bullet

@@ -110,7 +110,7 @@ const it: HelpContent = {
       title: 'Comandi slash (/) e formattazione automatica',
       subtitle: 'Cambia tipo di blocco e formatta in Markdown durante la digitazione',
       icon: Command,
-      keywords: ['slash', 'comandi', 'todo', 'link', 'h1', 'h2', 'h3', 'codice', 'callout', 'warn', 'fail', 'separatore', 'immagine', 'estrai', 'unisci', 'audio', 'nota vocale', 'dettatura', 'foto', 'formattazione automatica', 'valore nascosto', 'password'],
+      keywords: ['slash', 'comandi', 'todo', 'link', 'h1', 'h2', 'h3', 'codice', 'callout', 'warn', 'fail', 'separatore', 'immagine', 'estrai', 'unisci', 'audio', 'file', 'allegato', 'nota vocale', 'dettatura', 'foto', 'formattazione automatica', 'valore nascosto', 'password'],
       content: (
         <div className="space-y-3 text-muted leading-relaxed">
           <div>
@@ -173,6 +173,10 @@ const it: HelpContent = {
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🎙️</span>
                 <span>/audio (registra una nota vocale: il pulsante verde avvia, quello rosso salva; oppure carica un file audio)</span>
+              </div>
+              <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
+                <span className="text-accent font-bold">📎</span>
+                <span>/file o /allegato (allega un file: log, ZIP, PDF … – oppure trascinalo nella nota; un clic lo scarica)</span>
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🗣️</span>

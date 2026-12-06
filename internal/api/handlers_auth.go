@@ -95,6 +95,8 @@ func (s *Server) handleAuthStatus(w http.ResponseWriter, r *http.Request) {
 		"audio": s.audioSettings(),
 		// Images in notes: allowed at all, copies from other addresses, the largest one in MB
 		"images": s.imageSettings(),
+		// Files attached to notes: allowed at all, the largest one in MB
+		"files": s.fileSettings(),
 		// Language of the login screen when MindSift does not speak the browser's language
 		"defaultLanguage": s.defaultLanguage(),
 		// Address to enter as connector in claude.ai / ChatGPT (OAuth); empty while OAuth is off
@@ -231,6 +233,7 @@ func (s *Server) handleFirstBootSetup(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "Token konnte nicht erstellt werden")
 		return
 	}
+	s.logSignedIn(r, user, signInSetup)
 
 	writeJSON(w, http.StatusCreated, map[string]any{
 		"token": token,
@@ -501,6 +504,7 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "Token konnte nicht erstellt werden")
 		return
 	}
+	s.logSignedIn(r, user, signInRegistration)
 
 	writeJSON(w, http.StatusCreated, map[string]any{
 		"token": token,
@@ -561,14 +565,18 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	ip := clientIPFrom(r)
 	if wait := s.loginGuard.lockedFor(account, ip); wait > 0 {
-		slog.Warn("Sign-in locked after failed attempts", "login", maskLogin(identifier), "remote_addr", r.RemoteAddr, "wait", wait.Round(time.Second))
+		if err == nil {
+			s.logSignInFailed(r, signInPassword, signInLocked, user, "", "wait", wait.Round(time.Second))
+		} else {
+			s.logSignInFailed(r, signInPassword, signInLocked, nil, identifier, "wait", wait.Round(time.Second))
+		}
 		writeLoginLocked(w, wait)
 		return
 	}
 	if err != nil {
 		auth.CheckPassword(req.Password, dummyPasswordHash())
 		s.loginGuard.recordFailure(account, ip)
-		slog.Warn("Sign-in failed: user does not exist", "login", maskLogin(identifier), "remote_addr", r.RemoteAddr)
+		s.logSignInFailed(r, signInPassword, signInUnknownAccount, nil, identifier)
 		writeError(w, http.StatusUnauthorized, "Benutzername/E-Mail oder Passwort ungültig")
 		return
 	}
@@ -578,7 +586,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	if !auth.HasPassword(user.PasswordHash) || !auth.CheckPassword(req.Password, user.PasswordHash) {
 		s.loginGuard.recordFailure(account, ip)
-		slog.Warn("Sign-in failed: wrong password", "user_id", user.ID, "display_name", user.DisplayName, "remote_addr", r.RemoteAddr)
+		s.logSignInFailed(r, signInPassword, signInWrongPassword, user, "")
 		writeError(w, http.StatusUnauthorized, "Benutzername/E-Mail oder Passwort ungültig")
 		return
 	}
@@ -593,16 +601,18 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if !needsSecondFactor {
 		s.loginGuard.recordSuccess(account, ip)
 	}
-	if !s.signInAllowed(w, r, user) {
+	if !s.signInAllowed(w, r, user, signInPassword) {
 		return
 	}
 	if !s.passwordLoginFor(user) {
-		slog.Warn("Sign-in refused: password sign-in is off for everybody but administrators", "user_id", user.ID, "remote_addr", r.RemoteAddr)
+		s.logSignInFailed(r, signInPassword, signInPasswordLoginOff, user, "")
 		s.writePasswordLoginOff(w)
 		return
 	}
 	if needsSecondFactor {
-		slog.Info("Sign-in: password right, second factor asked", "user_id", user.ID, "remote_addr", r.RemoteAddr)
+		// The password is known: worth a line of its own (signin_log.go), a failed second step follows it
+		s.signInLogger().Info("Second factor asked", "ip", ip.ip, "method", signInPassword, "user", logSafe(user.Username),
+			"user_id", user.ID, "password_correct", true)
 		s.writeMFAChallenge(w, user)
 		return
 	}
@@ -614,7 +624,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.Info("Sign-in successful", "user_id", user.ID, "display_name", user.DisplayName, "role", user.Role, "remote_addr", r.RemoteAddr)
+	s.logSignedIn(r, user, signInPassword)
 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"token": token,
@@ -629,17 +639,17 @@ func (s *Server) writePasswordLoginOff(w http.ResponseWriter) {
 
 // signInAllowed refuses an account that is waiting for its address confirmation or approval, or is
 // disabled; for the password and the passkey alike, only once the credential was right. Writes the error.
-func (s *Server) signInAllowed(w http.ResponseWriter, r *http.Request, user *domain.User) bool {
+func (s *Server) signInAllowed(w http.ResponseWriter, r *http.Request, user *domain.User, method string) bool {
 	if user.IsActive {
 		return true
 	}
+	s.logSignInFailed(r, method, s.inactiveReason(user), user, "")
 	switch {
 	case s.store.IsEmailUnverified(user.ID):
 		writeErrorCode(w, http.StatusForbidden, "email_unverified", "Bitte bestätige zuerst deine E-Mail-Adresse über den Link, den wir dir geschickt haben")
 	case s.store.IsPendingRegistration(user.ID):
 		writeError(w, http.StatusForbidden, "Dein Konto wartet noch auf die Freigabe durch einen Administrator")
 	default:
-		slog.Warn("Sign-in refused: user account is disabled", "user_id", user.ID, "display_name", user.DisplayName, "remote_addr", r.RemoteAddr)
 		writeError(w, http.StatusForbidden, "Dieses Benutzerkonto ist deaktiviert")
 	}
 	return false
@@ -1129,19 +1139,6 @@ func (s *Server) fillUserPreferences(u *domain.User) {
 	u.TourOffered = &offered
 	typed := s.store.TypedRecognition(u.ID)
 	u.TypedRecognition = &typed
-}
-
-// maskLogin: a typed sign-in name as logged. Only its start, so a password typed into the name field
-// by mistake does not end up in the log.
-func maskLogin(login string) string {
-	if strings.Contains(login, "@") {
-		return maskEmail(login)
-	}
-	r := []rune(login)
-	if len(r) > 2 {
-		r = r[:2]
-	}
-	return string(r) + "***"
 }
 
 // maskEmail shows an address only in part ("an***@example.com"): enough to tell it apart, without

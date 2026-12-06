@@ -156,6 +156,8 @@ const de: HelpContent = {
         'auslagern',
         'zusammenführen',
         'audio',
+        'datei',
+        'anhang',
         'sprachnotiz',
         'diktat',
         'image',
@@ -226,6 +228,10 @@ const de: HelpContent = {
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🎙️</span>
                 <span>/audio (Sprachnotiz aufnehmen: grüner Knopf startet, roter speichert; oder Audiodatei hochladen)</span>
+              </div>
+              <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
+                <span className="text-accent font-bold">📎</span>
+                <span>/file oder /datei (Datei anhängen: Log, ZIP, PDF … – oder einfach in die Notiz ziehen; ein Klick lädt sie herunter)</span>
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🗣️</span>

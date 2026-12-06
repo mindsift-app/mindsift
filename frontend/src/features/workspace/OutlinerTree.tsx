@@ -20,7 +20,7 @@ import { useLatestRef } from '../../lib/useLatestRef';
 import { useDismiss } from '../../lib/useDismiss';
 import { showError } from '../../components/ErrorNotice';
 import { errorMessage } from '../../lib/errorMessage';
-import { draggedFiles, droppedImages, insertImages, type PastedImages } from '../../lib/pasteImages';
+import { draggedFiles, droppedImages, insertAttachments, insertImages, type PastedImages } from '../../lib/pasteImages';
 import { draggedText, droppedText, textDropEffect, transferText } from '../../lib/dropText';
 import i18n from '../../i18n';
 
@@ -48,7 +48,7 @@ const FILE_DROP_END = '\u0000end';
 // Bullets with a text field the cursor can go to
 const TEXT_FIELD_TYPES = [...REPLACEABLE_EMPTY, 'paragraph', 'code'];
 // Bullets without a field for text: text dragged onto one goes into new bullets after it (dropTextOnto)
-const TEXTLESS_DROP_TARGETS = ['image', 'drawing', 'audio', 'divider'];
+const TEXTLESS_DROP_TARGETS = ['image', 'drawing', 'audio', 'file', 'divider'];
 
 export interface OutlinerTreeProps {
   docId: string;
@@ -548,13 +548,15 @@ export const OutlinerTree = forwardRef<OutlinerTreeHandle, OutlinerTreeProps>(({
       const current = idx >= 0 ? (anchor ?? blocks[idx]) : blocks[blocks.length - 1];
       const replace =
         idx >= 0 && (focus || REPLACEABLE_EMPTY.includes(current.type)) && !(current.content || '').trim();
-      const updated: DocumentBlock = replace ? { ...current, type: 'image', content: contents[0], checked: false } : current;
+      // Image bullets ("![…](media:…)") or attached files ("[name](media:…)", dropped files that are no images)
+      const typeOf = (content: string): DocumentBlock['type'] => (content.startsWith('!') ? 'image' : 'file');
+      const updated: DocumentBlock = replace ? { ...current, type: typeOf(contents[0]), content: contents[0], checked: false } : current;
       const level = Math.max(0, current.level || 0);
       const nowBase = Date.now().toString(36);
       const newBlocks: DocumentBlock[] = contents.slice(replace ? 1 : 0).map((content, j) => ({
         id: `blk_${nowBase}_img${j}_${Math.random().toString(36).slice(2, 6)}`,
         documentId: docId,
-        type: 'image',
+        type: typeOf(content),
         content,
         level,
         checked: false,
@@ -1587,6 +1589,25 @@ export const OutlinerTree = forwardRef<OutlinerTreeHandle, OutlinerTreeProps>(({
     );
     return count;
   };
+  const dropAttachmentsAt = (target: string, files: File[]) => {
+    const anchorId = target === FILE_DROP_END ? blocks[blocks.length - 1]?.id : target;
+    if (!anchorId) return;
+    void insertAttachments(
+      docId,
+      files,
+      (contents) => {
+        const field = textareaMapRef.current.get(anchorId);
+        const current = blocksRef.current.find((b) => b.id === anchorId);
+        const anchor = current && field && document.activeElement === field ? { ...current, content: field.value } : undefined;
+        stablePasteImages(anchorId, contents, anchor);
+      },
+      (delta) =>
+        setDroppingImages((cur) => {
+          const n = (cur?.anchorId === anchorId ? cur.count : 0) + delta;
+          return n > 0 ? { anchorId, count: n } : null;
+        })
+    );
+  };
   const handleFileDrag = (e: React.DragEvent, atEnd = false) => {
     if (!canEdit) return;
     if (e.type === 'dragleave') {
@@ -1595,13 +1616,15 @@ export const OutlinerTree = forwardRef<OutlinerTreeHandle, OutlinerTreeProps>(({
     }
     if (e.type === 'drop') {
       setFileDropAt(null);
-      const { images, otherFiles } = droppedImages(e.dataTransfer);
+      const { images, otherFiles, attachments } = droppedImages(e.dataTransfer);
       if (!images && otherFiles === 0) return;
       e.preventDefault();
       e.stopPropagation();
-      if (otherFiles > 0) showError(i18n.t('workspace:media.dropOnlyImages'));
       const target = atEnd ? FILE_DROP_END : fileDropRow(e);
       if (images && target) dropImagesAt(target, images);
+      // Other files become attached files (or a hint while the administration has switched them off)
+      if (attachments.length > 0 && target) dropAttachmentsAt(target, attachments);
+      else if (otherFiles > 0) showError(i18n.t('workspace:media.dropOnlyImages'));
       return;
     }
     // dragenter, dragover: only file drags; their drop must reach the note (or the browser opens the file)

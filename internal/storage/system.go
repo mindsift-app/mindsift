@@ -205,7 +205,7 @@ func cloneSystemSettings(in *domain.SystemSettings) *domain.SystemSettings {
 		v := *out.ServerTime
 		out.ServerTime = &v
 	}
-	for _, p := range []**bool{&out.PushKnownServicesOnly, &out.RetentionAllowNever, &out.MCPEnabled, &out.PeopleSearch, &out.PublicLinks, &out.LinkPreviews, &out.CalendarFeeds, &out.AudioUploads, &out.Images, &out.ExternalImages} {
+	for _, p := range []**bool{&out.PushKnownServicesOnly, &out.RetentionAllowNever, &out.MCPEnabled, &out.PeopleSearch, &out.PublicLinks, &out.LinkPreviews, &out.CalendarFeeds, &out.AudioUploads, &out.Images, &out.ExternalImages, &out.Files} {
 		if *p != nil {
 			v := **p
 			*p = &v
@@ -360,6 +360,13 @@ func (s *Store) readSystemSettings() (*domain.SystemSettings, error) {
 				if n, err := strconv.Atoi(v); err == nil && n >= 1 && n <= MaxAudioLimitMB {
 					settings.AudioLimitMB = n
 				}
+			case "files":
+				on := v != "false"
+				settings.Files = &on
+			case "file_limit_mb":
+				if n, err := strconv.Atoi(v); err == nil && n >= 1 && n <= MaxFileLimitMB {
+					settings.FileLimitMB = n
+				}
 			case "time_zone":
 				zone := v
 				settings.TimeZone = &zone
@@ -448,6 +455,13 @@ func (s *Store) readSystemSettings() (*domain.SystemSettings, error) {
 	}
 	if settings.AudioLimitMB == 0 {
 		settings.AudioLimitMB = DefaultAudioLimitMB
+	}
+	if settings.Files == nil {
+		on := true
+		settings.Files = &on
+	}
+	if settings.FileLimitMB == 0 {
+		settings.FileLimitMB = DefaultFileLimitMB
 	}
 	if settings.TimeZone == nil {
 		notSet := ""
@@ -646,6 +660,17 @@ func (s *Store) UpdateSystemSettings(settings *domain.SystemSettings) error {
 		_, err = s.db.Exec(`INSERT INTO system_settings (key, value) VALUES ('audio_limit_mb', ?)
 			ON CONFLICT(key) DO UPDATE SET value = excluded.value`, strconv.Itoa(settings.AudioLimitMB))
 	}
+	if err == nil && settings.Files != nil {
+		_, err = s.db.Exec(`INSERT INTO system_settings (key, value) VALUES ('files', ?)
+			ON CONFLICT(key) DO UPDATE SET value = excluded.value`, strconv.FormatBool(*settings.Files))
+	}
+	if err == nil && settings.FileLimitMB != 0 {
+		if settings.FileLimitMB < 1 || settings.FileLimitMB > MaxFileLimitMB {
+			return ErrInvalidFileLimit
+		}
+		_, err = s.db.Exec(`INSERT INTO system_settings (key, value) VALUES ('file_limit_mb', ?)
+			ON CONFLICT(key) DO UPDATE SET value = excluded.value`, strconv.Itoa(settings.FileLimitMB))
+	}
 	if err == nil && settings.TimeZone != nil {
 		zone := strings.TrimSpace(*settings.TimeZone)
 		if zone != "" {
@@ -736,6 +761,8 @@ const (
 	MaxAudioLimitMB            = 2000
 	DefaultImageLimitMB        = 15
 	MaxImageLimitMB            = 1000
+	DefaultFileLimitMB         = 25 // attachments (logs, archives) in notes
+	MaxFileLimitMB             = 10000
 	MaxMediaQuotaMB            = 10000000
 )
 
@@ -743,6 +770,7 @@ var (
 	ErrInvalidAudioCompression = i18n.NewError("Ungültige Audio-Komprimierung (erlaubt: recordings, off)")
 	ErrInvalidAudioBitrate     = i18n.NewError("Ungültige Bitrate (erlaubt: 8 bis 320 kbit/s)")
 	ErrInvalidAudioLimit       = i18n.NewError("Ungültige Größenbegrenzung für Audiodateien")
+	ErrInvalidFileLimit        = i18n.NewError("Ungültige Größenbegrenzung für Dateianhänge")
 	ErrInvalidImageLimit       = i18n.NewError("Größenbegrenzung für Bilder: 1 bis 1000 MB")
 	ErrInvalidMediaQuota       = i18n.NewError("Ungültiger Speicherplatz pro Person")
 )

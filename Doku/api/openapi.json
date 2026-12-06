@@ -1869,8 +1869,8 @@
     },
     "/api/v1/documents/{id}/media": {
       "post": {
-        "summary": "Upload an image or audio file",
-        "description": "Upload image or audio for a note (multipart/form-data, field file; requires write permission) → {id, kind, mime, size, url}. 415 invalid format, 413 too large or storage quota exceeded",
+        "summary": "Upload an image, audio file or attached file",
+        "description": "Upload image or audio for a note (multipart/form-data, field file; requires write permission) → {id, kind, mime, size, url}. With the field kind=file any file is attached as it is (kind file, mime application/octet-stream, name: the cleaned file name, → also {name}), within fileLimitMB (default 25 MB); 403 while attached files are switched off. 415 invalid format, 413 too large or storage quota exceeded",
         "tags": [
           "Workspace"
         ],
@@ -3296,7 +3296,7 @@
     "/api/v1/media/{id}": {
       "get": {
         "summary": "A file of a note",
-        "description": "Retrieve file (requires read permission on a note referencing it), supports HTTP range requests; otherwise 404",
+        "description": "Retrieve file (requires read permission on a note referencing it), supports HTTP range requests; otherwise 404. An attached file (kind file) always comes as application/octet-stream with Content-Disposition: attachment and its name",
         "tags": [
           "Workspace"
         ],
@@ -3425,7 +3425,7 @@
     "/api/v1/public/{token}/media/{mediaId}": {
       "get": {
         "summary": "A file of a publicly shared note",
-        "description": "No login. An image or recording a living bullet of the note shows (with X-Public-Key when protected)",
+        "description": "No login. An image, recording or attached file a living bullet of the note shows (with X-Public-Key when protected); attached files as a download",
         "tags": [
           "Public links to notes"
         ],

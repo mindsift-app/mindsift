@@ -333,7 +333,7 @@ async function capture() {
   await m.getByRole('button', { name: 'Verstanden' }).click().catch(() => {});
   await m.getByText('Später im Browser weiter nutzen').click({ timeout: 1000 }).catch(() => {});
   await sleep(300);
-  await step(m, 'm01_triage', () => sleep(100));
+  await step(m, 'm01_triage', () => navTab(m, 'Triage')); // the demo starts at the notes
   await step(m, 'm02_tasks', () => navTab(m, 'Aufgaben'));
   await step(m, 'm03_tasks_kanban', async () => {
     // On phones the views are switched in the menu at the top

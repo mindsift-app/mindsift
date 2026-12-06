@@ -352,7 +352,7 @@ func (s *Store) storeImportMedia(userID, docID string, files []importer.MediaFil
 		return nil
 	}
 	for _, f := range files {
-		m, err := s.createMediaWithID(f.ID, docID, userID, f.Kind, f.Mime, f.Size(), "")
+		m, err := s.createMediaWithID(f.ID, docID, userID, f.Kind, f.Mime, f.Name, f.Size(), "")
 		if err != nil {
 			return err
 		}

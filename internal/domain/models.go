@@ -589,6 +589,15 @@ type SystemSettings struct {
 	// demo's limit when lower); 0 in an update leaves it unchanged; ViaEnv: fixed by MEDIA_MAX_AUDIO_MB.
 	AudioLimitMB       int  `json:"audioLimitMB,omitempty"`
 	AudioLimitMBViaEnv bool `json:"audioLimitMBConfiguredViaEnv,omitempty"`
+	// Files: any file (logs, archives, documents) may be attached to notes as a download (default on;
+	// off: no new attachments, the existing ones stay). nil in an update leaves it unchanged; ViaEnv:
+	// fixed by MEDIA_FILES.
+	Files       *bool `json:"files,omitempty"`
+	FilesViaEnv bool  `json:"filesConfiguredViaEnv,omitempty"`
+	// FileLimitMB: the largest attached file (1–10000, default 25; the demo's limit when lower); 0 in an
+	// update leaves it unchanged; ViaEnv: fixed by MEDIA_MAX_FILE_MB.
+	FileLimitMB       int  `json:"fileLimitMB,omitempty"`
+	FileLimitMBViaEnv bool `json:"fileLimitMBConfiguredViaEnv,omitempty"`
 	// Images: new images may go into notes (default on; off: no uploads, copies or MCP images, the
 	// existing ones stay). ExternalImages: images may be copied from other addresses (default on). nil
 	// in an update leaves each unchanged; ViaEnv: fixed by MEDIA_IMAGES / MEDIA_EXTERNAL_IMAGES.

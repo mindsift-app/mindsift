@@ -291,7 +291,7 @@ func extractAccountMedia(st *storage.Store, dir, accountID string) error {
 	}
 	root := st.MediaRoot()
 	byEntry := map[string]string{} // entry in the data folder's media/ → where it goes
-	byFile := map[string]string{}  // <media id><ext> → where it goes
+	byFile := map[string]string{}  // media id → where it goes (in a backup <id><ext>, for files the name's)
 	for i := range media {
 		dst := st.MediaFilePath(&media[i])
 		if rel, err := filepath.Rel(root, dst); err != nil || rel == "." || strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) {
@@ -301,7 +301,7 @@ func extractAccountMedia(st *storage.Store, dir, accountID string) error {
 			continue // a preview already got it
 		}
 		name := filepath.Base(dst)
-		byFile[name] = dst
+		byFile[media[i].ID] = dst
 		if info.Media != "" {
 			byEntry[path.Join(info.Media, filepath.Base(filepath.Dir(dst)), name)] = dst
 		}
@@ -361,7 +361,8 @@ func extractAccountMedia(st *storage.Store, dir, accountID string) error {
 		if d != importer.BackupVaultDir+"/attachments" && d != "media" {
 			return nil
 		}
-		if dst, ok := byFile[path.Base(e.name)]; ok {
+		base := path.Base(e.name)
+		if dst, ok := byFile[strings.TrimSuffix(base, path.Ext(base))]; ok {
 			return take(e, dst)
 		}
 		return nil

@@ -116,7 +116,7 @@ const fr: HelpContent = {
       title: 'Commandes slash (/) & formatage automatique',
       subtitle: 'Changer de type de bloc et formater en Markdown pendant la saisie',
       icon: Command,
-      keywords: ['slash', 'commandes', 'tâche', 'lien', 'h1', 'h2', 'h3', 'code', 'callout', 'warn', 'fail', 'séparateur', 'image', 'extraire', 'fusionner', 'audio', 'note vocale', 'dictée', 'photo', 'auto-formatage', 'valeur masquée', 'mot de passe'],
+      keywords: ['slash', 'commandes', 'tâche', 'lien', 'h1', 'h2', 'h3', 'code', 'callout', 'warn', 'fail', 'séparateur', 'image', 'extraire', 'fusionner', 'audio', 'fichier', 'pièce jointe', 'note vocale', 'dictée', 'photo', 'auto-formatage', 'valeur masquée', 'mot de passe'],
       content: (
         <div className="space-y-3 text-muted leading-relaxed">
           <div>
@@ -179,6 +179,10 @@ const fr: HelpContent = {
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🎙️</span>
                 <span>/audio (enregistrer une note vocale : le bouton vert démarre, le rouge enregistre ; ou téléverser un fichier audio)</span>
+              </div>
+              <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
+                <span className="text-accent font-bold">📎</span>
+                <span>/file ou /fichier (joindre un fichier : log, ZIP, PDF … – ou glissez-le simplement dans la note ; un clic le télécharge)</span>
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🗣️</span>

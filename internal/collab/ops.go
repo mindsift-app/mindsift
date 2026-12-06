@@ -88,7 +88,7 @@ type Op struct {
 }
 
 // fileBlockType: blocks whose content is one file reference with its caption.
-func fileBlockType(typ string) bool { return typ == "image" || typ == "audio" }
+func fileBlockType(typ string) bool { return typ == "image" || typ == "audio" || typ == "file" }
 
 // Effect is a normalized, already validated change. The server log stores effects; replaying them in
 // order on an empty Doc reproduces the server state exactly.

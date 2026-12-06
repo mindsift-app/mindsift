@@ -436,15 +436,15 @@ func (s *Server) toNoteView(d *domain.Document) noteView {
 	return noteView{ID: d.ID, Title: d.Title, Icon: d.Icon, FolderPath: d.FolderPath, Permission: permission, Tags: d.Tags, UpdatedAt: d.UpdatedAt, IsTemplate: d.IsTemplate, URL: s.mcpLink("note", d.ID)}
 }
 
-// noteMarkdown renders the bullets as an indented Markdown list; images and recordings become a
-// placeholder with their caption (the agent cannot open the files), drawings a description in words,
+// noteMarkdown renders the bullets as an indented Markdown list; images, recordings and attached files
+// become a placeholder with their caption (the agent cannot open the files), drawings a description in words,
 // links to notes [[current title]] without ids (titles: storage.DocTitles of the user).
 func (s *Server) noteMarkdown(blocks []domain.DocumentBlock, titles map[string]string) string {
 	out := make([]domain.DocumentBlock, len(blocks))
 	for i, b := range blocks {
 		b.Content = s.store.ReadableMentions(storage.ReadableWikiLinks(b.Content, titles))
-		if b.Type == "image" || b.Type == "audio" {
-			label := map[string]string{"image": "Bild", "audio": "Aufnahme"}[b.Type]
+		if blockfmt.IsMediaBlock(b.Type) {
+			label := map[string]string{"image": "Bild", "audio": "Aufnahme", blockfmt.KindFile: "Datei"}[b.Type]
 			if ref, ok := blockfmt.ParseMediaContent(b.Content); ok && ref.Caption != "" {
 				label += ": " + ref.Caption
 			}

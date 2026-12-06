@@ -8,6 +8,16 @@ Versions without a git tag were development states and were never published as a
 
 ## [Unreleased]
 
+## [0.100.0] - 2026-12-06
+
+### Added
+- Notes can hold attached files: logs, archives, PDFs or any other file. Type `/file` (or `/datei`) in an empty bullet, or simply drag files from your computer into the note; each file becomes its own bullet with its name, and a click downloads it. Files are never opened in the browser, only downloaded, also from a publicly shared note. Backups, the Markdown archive and the import carry them along, and files embedded in an Obsidian vault (such as `![[handbuch.pdf]]`) are now imported as attachments instead of being skipped.
+- Administration → Media has a new card "File attachments": switch attachments on or off (on by default) and set the largest file (default 25 MB). `MEDIA_FILES` and `MEDIA_MAX_FILE_MB` fix both for the whole server; the storage per person counts attachments too.
+- The server log now records every sign-in and every failed sign-in attempt in one line each, with the client address (behind a reverse proxy as `TRUSTED_PROXIES` allows), the account and how it signed in: password (with or without a second factor), passkey, OIDC provider, desktop app, and an administrator's emergency password sign-in when the password login is off. Failed attempts say why (unknown account, wrong password or second factor, locked, rate limited, account disabled or waiting, refused at the provider). The lines have fixed texts (`Signed in`, `Sign-in failed`) for tools like fail2ban or CrowdSec; a name that matches no account is logged as typed, so guessed names show up. Passwords and codes are never logged. A right password followed by a wrong second factor is marked (`password_correct=true`, also on the line "Second factor asked"), a sign that the password is known to someone.
+
+### Changed
+- The demo now starts at the notes instead of the triage, after signing in and when it is opened anew.
+
 ## [0.99.4] - 2026-11-24
 
 ### Added

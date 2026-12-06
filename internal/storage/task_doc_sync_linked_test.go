@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/mindsift-app/mindsift/internal/clock"
 	"github.com/mindsift-app/mindsift/internal/collab"
 	"github.com/mindsift-app/mindsift/internal/domain"
 )
@@ -181,7 +182,9 @@ func TestReconcileRepeatsAndRearms(t *testing.T) {
 	if err := l.s.SetTaskRecurrence(l.anna.ID, l.taskID, "weekly"); err != nil {
 		t.Fatal(err)
 	}
-	due := "2026-11-20"
+	// Due in the future: the next occurrence follows the due date (a past one would skip to after today)
+	start := clock.Now().AddDate(0, 0, 3)
+	due, next := start.Format("2006-01-02"), start.AddDate(0, 0, 7).Format("2006-01-02")
 	if _, err := l.s.UpdateThoughtDetails(l.anna.ID, l.taskID, nil, nil, &due, nil, nil, nil, nil, nil, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +194,7 @@ func TestReconcileRepeatsAndRearms(t *testing.T) {
 
 	l.tick(t, true)
 	l.s.ReconcileDocTaskLinks(l.docID)
-	if len(created) != 1 || created[0].Content != "Fenster putzen" || created[0].DueDate != "2026-11-27" || len(created[0].Assignees) != 2 {
+	if len(created) != 1 || created[0].Content != "Fenster putzen" || created[0].DueDate != next || len(created[0].Assignees) != 2 {
 		t.Fatalf("next occurrence: %+v", created)
 	}
 	l.tick(t, false)

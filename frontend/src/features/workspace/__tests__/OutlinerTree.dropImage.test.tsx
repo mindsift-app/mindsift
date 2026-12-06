@@ -5,11 +5,12 @@ import { OutlinerTree } from '../OutlinerTree';
 import { DocumentBlock } from '../../../lib/types';
 import { clipboard, png } from '../../../test/clipboard';
 import { BLOCK_DRAG_TYPE } from '../moveBranchEvent';
+import { setServerFileSettings } from '../../../lib/media';
 import type { BranchDrop } from '../../../lib/outlineList';
 
 // Image files dragged onto a note (OutlinerTree, lib/pasteImages.ts): the same image bullets as a paste
 
-const media = vi.hoisted(() => ({ uploads: [] as Blob[], fetched: [] as string[], hold: false, release: null as (() => void) | null }));
+const media = vi.hoisted(() => ({ uploads: [] as Blob[], attached: [] as string[], fetched: [] as string[], hold: false, release: null as (() => void) | null }));
 
 vi.mock('../../../lib/media', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../../lib/media')>();
@@ -20,6 +21,10 @@ vi.mock('../../../lib/media', async (importOriginal) => {
       media.uploads.push(blob);
       if (media.hold) await new Promise<void>((r) => (media.release = r));
       return { id: `med_${media.uploads.length.toString(16).padStart(4, '0')}`, kind: 'image', mime: 'image/png', size: 1, url: '' };
+    },
+    uploadAttachment: async (_doc: string, _blob: Blob, name: string) => {
+      media.attached.push(name);
+      return { id: `med_f${media.attached.length.toString(16).padStart(3, '0')}`, kind: 'file', mime: 'application/octet-stream', size: 1, url: '', name };
     },
     copyExternalImage: async (_doc: string, url: string) => {
       media.fetched.push(url);
@@ -95,6 +100,8 @@ const dropOn = async (el: Element, data: DataTransfer, clientY = 0) => {
 
 beforeEach(() => {
   media.uploads = [];
+  media.attached = [];
+  setServerFileSettings({ enabled: true, limitMB: 25 });
   media.fetched = [];
   media.hold = false;
   media.release = null;
@@ -143,7 +150,21 @@ describe('dragging image files onto a note', () => {
     expect(document.querySelector('[data-file-drop]')).toBeNull();
   });
 
-  it('only gives a hint for files without an image', async () => {
+  it('attaches dropped files without an image as file bullets', async () => {
+    render(<Harness initial={[mk('a', 'Notiz')]} />);
+    const pdf = new File([new Uint8Array([37, 80, 68, 70])], 'brief.pdf', { type: 'application/pdf' });
+    const data = clipboard({ files: [pdf] });
+    await drag('dragOver', rowOf('a'), data);
+    expect(rowOf('a').hasAttribute('data-file-drop')).toBe(true);
+    expect(await drag('drop', rowOf('a'), data)).toBe(true);
+    await waitFor(() => expect(summary()).toEqual(['text:Notiz', 'file:[brief.pdf](media:med_f001)']));
+    expect(errors).toEqual([]);
+    expect(media.uploads).toHaveLength(0);
+    expect(media.attached).toEqual(['brief.pdf']);
+  });
+
+  it('only gives a hint for files without an image while attachments are off', async () => {
+    setServerFileSettings({ enabled: false });
     render(<Harness initial={[mk('a', 'Notiz')]} />);
     const pdf = new File([new Uint8Array([37, 80, 68, 70])], 'brief.pdf', { type: 'application/pdf' });
     const data = clipboard({ files: [pdf] });
@@ -152,16 +173,27 @@ describe('dragging image files onto a note', () => {
     expect(await drag('drop', rowOf('a'), data)).toBe(true);
     await new Promise((r) => setTimeout(r, 20));
     expect(errors).toEqual(['Nur Bilder lassen sich hineinziehen.']);
-    expect(media.uploads).toHaveLength(0);
+    expect(media.attached).toHaveLength(0);
     expect(summary()).toEqual(['text:Notiz']);
   });
 
-  it('uploads the images of a drop with other files and mentions the rest', async () => {
+  it('uploads the images of a drop with other files and attaches the rest', async () => {
     render(<Harness initial={[mk('a', 'Notiz')]} />);
     const txt = new File(['Hallo'], 'notiz.txt', { type: 'text/plain' });
     await dropOn(rowOf('a'), clipboard({ files: [txt, png()], text: '/tmp/notiz.txt\n/tmp/bild.png' }));
-    await waitFor(() => expect(summary()).toEqual(['text:Notiz', 'image:![](media:med_0001)']));
-    expect(errors).toEqual(['Nur Bilder lassen sich hineinziehen.']);
+    await waitFor(() => expect(summary()).toHaveLength(3));
+    expect(summary()).toEqual(expect.arrayContaining(['text:Notiz', 'image:![](media:med_0001)', 'file:[notiz.txt](media:med_f001)']));
+    expect(errors).toEqual([]);
+  });
+
+  it('reports a dropped file over the limit and attaches nothing', async () => {
+    setServerFileSettings({ enabled: true, limitMB: 1 });
+    render(<Harness initial={[mk('a', 'Notiz')]} />);
+    const big = new File([new Uint8Array(1024 * 1024 + 1)], 'gross.zip', { type: 'application/zip' });
+    await dropOn(rowOf('a'), clipboard({ files: [big] }));
+    await waitFor(() => expect(errors).toEqual(['Die Datei ist zu groß (höchstens 1 MB)']));
+    expect(media.attached).toHaveLength(0);
+    expect(summary()).toEqual(['text:Notiz']);
   });
 
   it('lets the server copy an image dragged out of a browser tab', async () => {

@@ -608,6 +608,9 @@ func (s *Server) settingsForBrowser(settings *domain.SystemSettings) *domain.Sys
 		out.ExternalImages, out.ExternalImagesViaEnv = &on, true
 	}
 	out.ImageLimitMB, out.ImageLimitMBViaEnv = img.LimitMB, s.cfg.Media.MaxImageMB > 0
+	files := s.fileSettings()
+	out.Files, out.FilesViaEnv = &files.Enabled, s.cfg.Media.Files != nil
+	out.FileLimitMB, out.FileLimitMBViaEnv = files.LimitMB, s.cfg.Media.MaxFileMB > 0
 	quota := s.mediaQuotaMB()
 	out.MediaQuotaMB, out.MediaQuotaMBViaEnv = &quota, s.cfg.Media.QuotaMB >= 0
 	out.EmailLinksAvailable = s.emailLinksAvailable()
@@ -724,6 +727,13 @@ func (s *Server) handleAdminUpdateSettings(w http.ResponseWriter, r *http.Reques
 	if s.cfg.Media.QuotaMB >= 0 {
 		settings.MediaQuotaMB = nil // fixed by MEDIA_QUOTA_MB
 	}
+	if s.cfg.Media.Files != nil {
+		settings.Files = nil // fixed by MEDIA_FILES
+	}
+	if s.cfg.Media.MaxFileMB > 0 {
+		settings.FileLimitMB = 0 // fixed by MEDIA_MAX_FILE_MB
+	}
+	settings.FilesViaEnv, settings.FileLimitMBViaEnv = false, false
 	settings.ImagesViaEnv, settings.ExternalImagesViaEnv, settings.ImageLimitMBViaEnv, settings.MediaQuotaMBViaEnv = false, false, false, false
 	settings.AudioUploadsViaEnv = false
 	settings.PeopleSearchViaEnv, settings.PublicLinksViaEnv, settings.PublicLinkMaxDaysViaEnv, settings.CalendarFeedsViaEnv = false, false, false, false
@@ -766,6 +776,10 @@ func (s *Server) handleAdminUpdateSettings(w http.ResponseWriter, r *http.Reques
 	}
 	if settings.AudioLimitMB < 0 || settings.AudioLimitMB > storage.MaxAudioLimitMB {
 		writeErrorFrom(w, http.StatusBadRequest, i18n.NewError("Größenbegrenzung für Audiodateien: 1 bis {mb} MB", "mb", strconv.Itoa(storage.MaxAudioLimitMB)))
+		return
+	}
+	if settings.FileLimitMB < 0 || settings.FileLimitMB > storage.MaxFileLimitMB {
+		writeErrorFrom(w, http.StatusBadRequest, i18n.NewError("Größenbegrenzung für Dateianhänge: 1 bis {mb} MB", "mb", strconv.Itoa(storage.MaxFileLimitMB)))
 		return
 	}
 	if settings.DefaultLanguage != "" && !i18n.Valid(settings.DefaultLanguage) {

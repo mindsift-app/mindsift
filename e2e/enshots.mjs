@@ -46,12 +46,13 @@ for (const [dev, opts] of [
   await p.goto(BASE);
   await p.waitForLoadState('networkidle');
   await p.getByText('Keep using it in the browser').click({ timeout: 2500 }).catch(() => {});
-  await shot(p, `${dev}01_triage`);
   const tab = async (name) => {
     if (dev === 'd') await p.getByRole('button', { name: new RegExp('^' + name) }).locator('visible=true').first().click();
     else await p.locator('[data-mobile-nav]').getByText(name, { exact: true }).click();
     await p.waitForLoadState('networkidle');
   };
+  await tab('Triage'); // the demo starts at the notes
+  await shot(p, `${dev}01_triage`);
   await safe('tasks', async () => {
     await tab('Tasks');
     await shot(p, `${dev}02_tasks`);

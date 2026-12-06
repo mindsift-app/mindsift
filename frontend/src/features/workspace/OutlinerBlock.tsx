@@ -13,6 +13,8 @@ import { DrawingBlock } from './drawing/DrawingBlock';
 import { emptyDrawing, serializeDrawing } from '../../lib/drawing/model';
 import { AudioRecorderPicker } from './AudioRecorderPicker';
 import { AudioBlock } from './AudioBlock';
+import { FilePicker } from './FilePicker';
+import { FileBlock } from './FileBlock';
 import { DictationBlock } from './DictationBlock';
 import { LinkPreviewCard } from './LinkPreviewCard';
 import { linkCardUrl, hidePreviewContent, linkHost, linkPreviewsEnabled, useLinkPreviewsEnabled } from '../../lib/linkPreview';
@@ -175,7 +177,7 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
   const slashMenuRef = useRef<HTMLDivElement | null>(null);
   const blurSlashTimerRef = useRef<number | null>(null);
   // Inline picker an empty bullet turns into after /image (local only, nothing synced until done)
-  const [mediaPicker, setMediaPicker] = useState<'image' | 'audio' | 'dictation' | null>(null);
+  const [mediaPicker, setMediaPicker] = useState<'image' | 'audio' | 'file' | 'dictation' | null>(null);
   // A drawing just made with /canvas opens its editor right away
   const [drawingAutoOpen, setDrawingAutoOpen] = useState(false);
   // Where a drawing puts its buttons: into this bullet's action bubble
@@ -460,7 +462,7 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
   // Text bullets show their rendered text and lay the text field over it; only with the cursor in it does the
   // field take its place and need the height of its text. Without the cursor it stretches over the rendered
   // text: measuring it would cost one forced layout of the note per bullet on opening (minutes at 20,000)
-  const fieldOverText = !mediaPicker && !['audio', 'drawing', 'image', 'divider', 'code', 'table'].includes(block.type);
+  const fieldOverText = !mediaPicker && !['audio', 'file', 'drawing', 'image', 'divider', 'code', 'table'].includes(block.type);
   useLayoutEffect(() => {
     const ta = textareaRef.current;
     if (!ta) return;
@@ -602,7 +604,7 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
       setLocalContent('');
       localContentRef.current = '';
       flushSlash('');
-      setMediaPicker(cmd.type as 'image' | 'audio');
+      setMediaPicker(cmd.type as 'image' | 'audio' | 'file');
       return;
     }
 
@@ -1393,6 +1395,34 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
               setMediaPicker(null);
               requestAnimationFrame(() => textareaRef.current?.focus());
             }}
+          />
+        ) : mediaPicker === 'file' ? (
+          <FilePicker
+            docId={docId}
+            onDone={(media, name) => {
+              setMediaPicker(null);
+              const content = mediaContent('file', media.id, name);
+              setLocalContent(content);
+              localContentRef.current = content;
+              flushDebounce(content, { type: 'file' });
+              // On in a new bullet below, as after Enter: the file needs no caption
+              if (canEdit) appendBelowTable();
+            }}
+            onCancel={() => {
+              setMediaPicker(null);
+              requestAnimationFrame(() => textareaRef.current?.focus());
+            }}
+          />
+        ) : block.type === 'file' ? (
+          <FileBlock
+            content={localContent}
+            canEdit={canEdit}
+            locked={indentLocked}
+            onIndent={indentTable}
+            onOutdent={outdentTable}
+            canIndent={canIndentRow}
+            canOutdent={canOutdentRow}
+            onFocusChange={(focused) => (focused ? onFocusBlock?.(block.id) : onBlurBlock?.(block.id))}
           />
         ) : block.type === 'audio' ? (
           <AudioBlock

@@ -110,7 +110,7 @@ const en: HelpContent = {
       title: 'Slash commands (/) & auto-formatting',
       subtitle: 'Switch block types and format Markdown while typing',
       icon: Command,
-      keywords: ['slash', 'commands', 'todo', 'link', 'h1', 'h2', 'h3', 'code', 'callout', 'warn', 'fail', 'divider', 'image', 'extract', 'merge', 'audio', 'voice note', 'dictation', 'photo', 'auto-formatting', 'hidden value', 'password'],
+      keywords: ['slash', 'commands', 'todo', 'link', 'h1', 'h2', 'h3', 'code', 'callout', 'warn', 'fail', 'divider', 'image', 'extract', 'merge', 'audio', 'file', 'attachment', 'voice note', 'dictation', 'photo', 'auto-formatting', 'hidden value', 'password'],
       content: (
         <div className="space-y-3 text-muted leading-relaxed">
           <div>
@@ -173,6 +173,10 @@ const en: HelpContent = {
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🎙️</span>
                 <span>/audio (record a voice note: the green button starts, the red one saves; or upload an audio file)</span>
+              </div>
+              <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
+                <span className="text-accent font-bold">📎</span>
+                <span>/file (attach a file: log, ZIP, PDF … – or just drag it into the note; a click downloads it)</span>
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🗣️</span>

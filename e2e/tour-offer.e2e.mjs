@@ -48,7 +48,9 @@ async function open(browser, base, token, options) {
 }
 
 const offer = (page) => page.getByRole('dialog', { name: 'Kurze Tour starten?' });
-const appReady = (page) => page.waitForSelector('[data-tour="triage-deck"]', { timeout: 15000 });
+// The triage on a server, the notes in the demo (its start tab)
+const appReady = (page) =>
+  page.waitForSelector('[data-tour="triage-deck"], [data-tour="note-list"]', { state: 'attached', timeout: 15000 });
 
 // Signed in and the data loaded, with time for the offer to come up if it would
 async function settled(page) {

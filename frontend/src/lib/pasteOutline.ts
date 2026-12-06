@@ -266,13 +266,23 @@ export function parsePastedLines(lines: string[]): PastedItem[] {
   flush();
   // A fence without its closing line runs to the end (CommonMark), e.g. a code block copied without its last line
   closeFence(false);
-  // A line that is only a MindSift file reference (lib/media.ts) was an image or audio bullet when copied:
-  // it comes back as one; the server checks the reference like any other (mediaGate)
+  // A line that is only a MindSift file reference (lib/media.ts) was an image, audio or file bullet when
+  // copied: it comes back as one; the server checks the reference like any other (mediaGate). Audio and
+  // attached files look alike in Markdown: a caption that is a file name with another extension than a
+  // recording's was an attachment
   return items.map((item) =>
     item.type === 'text' && MEDIA_LINE.test(item.content.trim())
-      ? { ...item, type: item.content.trim().startsWith('!') ? 'image' : 'audio', content: item.content.trim() }
+      ? { ...item, type: mediaLineType(item.content.trim()), content: item.content.trim() }
       : item,
   );
 }
 
 const MEDIA_LINE = /^!?\[(?:[^\]\\]|\\.)*\]\(media:med_[0-9a-f]+\)$/;
+const FILE_NAME = /\.([a-z0-9]{1,10})\]\(media:/i;
+const AUDIO_EXT = new Set(['webm', 'ogg', 'oga', 'opus', 'mp3', 'wav', 'm4a', 'aac', 'mp4']);
+
+function mediaLineType(line: string): 'image' | 'audio' | 'file' {
+  if (line.startsWith('!')) return 'image';
+  const ext = FILE_NAME.exec(line)?.[1].toLowerCase();
+  return ext && !AUDIO_EXT.has(ext) ? 'file' : 'audio';
+}

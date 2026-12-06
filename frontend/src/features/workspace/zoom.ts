@@ -10,10 +10,10 @@ import { tableSummary } from '../../lib/markdownTable';
 // Bullets whose content is not text (a drawing's model, a file reference, a table): their title is made
 // from the kind and what they say, and cannot be edited in the zoom
 export const isTitleFromKind = (block: DocumentBlock) =>
-  block.type === 'drawing' || block.type === 'image' || block.type === 'audio' || block.type === 'divider' || block.type === 'table';
+  block.type === 'drawing' || block.type === 'image' || block.type === 'audio' || block.type === 'file' || block.type === 'divider' || block.type === 'table';
 
 // The title of a bullet in the zoom and the breadcrumbs: its text, or for a drawing "Zeichnung: Start,
-// Ende" (the words in it), for an image or audio file the kind and its caption, for a table its header
+// Ende" (the words in it), for an image, audio or attached file the kind and its caption, for a table its header
 export function blockTitle(block: DocumentBlock): string {
   const kind = (key: string, detail: string) =>
     detail ? i18n.t('workspace:editor.kindTitle', { kind: i18n.t(`workspace:editor.kind.${key}`), detail }) : i18n.t(`workspace:editor.kind.${key}`);
@@ -25,6 +25,7 @@ export function blockTitle(block: DocumentBlock): string {
     }
     case 'image':
     case 'audio':
+    case 'file':
       return kind(block.type, parseMediaContent(block.content || '')?.caption.trim() || '');
     case 'divider':
       return kind('divider', '');

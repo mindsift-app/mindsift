@@ -259,6 +259,8 @@ const main = async () => {
 
   const mobile = await open(browser, admin, MOBILE);
   await mobile.getByText('Keep using it in the browser').click({ timeout: 5000 }).catch(() => {}); // install prompt
+  await tab(mobile, 'Triage'); // the demo starts at the notes
+  await sleep(600);
   await plain(mobile, 'Mobile_Triage.png', 'light');
 
   await tab(mobile, 'Workspace');
