@@ -10,6 +10,7 @@ vi.mock('../../../lib/media', async (importOriginal) => {
   return {
     ...real,
     attachmentStatus: async () => downloads.statuses.shift() ?? { scan: '', detail: '' },
+    attachmentPreview: async () => ({ text: true, lines: ['eine Zeile'], more: false }),
     downloadAttachment: async (id: string, name: string) => {
       if (downloads.fail) throw new Error('HTTP 404');
       downloads.calls.push([id, name]);
@@ -62,8 +63,16 @@ describe('FileBlock (an attached file in a note)', () => {
   it('says when a virus was found and the file is gone', async () => {
     setServerFileSettings({ enabled: true, limitMB: 25, scan: true });
     downloads.statuses = [{ scan: 'infected', detail: 'Eicar-Test-Signature' }];
-    render(<FileBlock content="[eicar.com](media:med_ab12)" canEdit />);
+    const { container } = render(<FileBlock content="[eicar.com](media:med_ab12)" canEdit />);
     await waitFor(() => expect(screen.getByText('Virus gefunden (Eicar-Test-Signature), die Datei wurde gelöscht.')).toBeTruthy());
-    expect((screen.getByTitle('eicar.com herunterladen') as HTMLButtonElement).disabled).toBe(true);
+    expect((container.querySelector('[data-file-name]') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByTitle('eicar.com herunterladen')).toBeNull();
+  });
+
+  it('leaves the preview out when it is switched off for the file', async () => {
+    const { container, rerender } = render(<FileBlock content="[x.log](media:med_ab12)" canEdit preview={false} />);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(container.querySelector('[data-file-preview]')).toBeNull();
+    rerender(<FileBlock content="[x.log](media:med_ab12)" canEdit />);
   });
 });

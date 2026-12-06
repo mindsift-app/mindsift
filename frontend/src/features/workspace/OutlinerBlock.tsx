@@ -1416,6 +1416,7 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
         ) : block.type === 'file' ? (
           <FileBlock
             content={localContent}
+            preview={!block.checked}
             canEdit={canEdit}
             locked={indentLocked}
             onIndent={indentTable}
@@ -1768,6 +1769,8 @@ const OutlinerBlockView: React.FC<OutlinerBlockProps> = ({
           flushDebounce(localContent, block.type === 'todo' ? { type: 'bullet', checked: false, taskId: '' } : { type: 'bullet', checked: false });
         },
         onTaskLink: (taskId) => onUpdateBlockRef.current({ ...latestBlockRef.current, content: localContent, taskId, type: 'todo' }, true),
+        // A file bullet keeps "preview off" in checked, which it does not use otherwise
+        onTogglePreview: () => flushDebounce(localContent, { checked: !block.checked }),
         t,
         actions,
       })}

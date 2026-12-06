@@ -201,6 +201,18 @@ export async function loadPrismLanguage(lang?: string): Promise<boolean> {
   return task;
 }
 
+/**
+ * Highlighted HTML of code in a language (loaded on demand), or null when the language has no grammar.
+ * Prism escapes the text itself, so the result is safe to set as HTML. Used outside the editor too (the
+ * preview of attached files, FilePreview.tsx).
+ */
+export async function highlightCode(code: string, lang?: string): Promise<string | null> {
+  const key = toPrismGrammarKey(lang);
+  if (!key || !(await loadPrismLanguage(lang))) return null;
+  const grammar = Prism.languages[key];
+  return grammar ? Prism.highlight(code, grammar, key) : null;
+}
+
 function escapeHtml(raw: string): string {
   return raw
     .replace(/&/g, '&amp;')

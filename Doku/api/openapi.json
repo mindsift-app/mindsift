@@ -5365,6 +5365,63 @@
           }
         }
       }
+    },
+    "/api/v1/media/{id}/preview": {
+      "get": {
+        "summary": "First lines of an attached text file",
+        "description": "The first lines of an attached file as text (?lines=1–100, default 1): {text, lines, more}. text is false for anything that is not UTF-8 text (no preview); lines are cut at 1000 characters, at most the first 64 KB are read; more says the file goes on. Same access and virus check as the file",
+        "tags": [
+          "Workspace"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON; errors as {\"error\": \"…\"}"
+          }
+        }
+      }
+    },
+    "/api/v1/public/{token}/media/{mediaId}/preview": {
+      "get": {
+        "summary": "First lines of an attached text file of a public note",
+        "description": "No login. Like /media/{id}/preview for a file a living bullet of the note shows (with X-Public-Key when protected)",
+        "tags": [
+          "Public links to notes"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "responses": {
+          "default": {
+            "description": "JSON; errors as {\"error\": \"…\"}"
+          }
+        }
+      }
     }
   }
 }
