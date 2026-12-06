@@ -9,7 +9,7 @@ Versions without a git tag were development states and were never published as a
 ## [Unreleased]
 
 ### Added
-- Attached text files show a preview under their bullet: the first three lines, fading out; a click shows the first 100 lines, with the log levels, YAML, JSON, shell scripts and other code highlighted by file name. Only text gets a preview, also on public notes, and nothing in it runs. The eye in the bullet's actions switches the preview off for that file (for everyone).
+- Attached text files show a preview in their tile, like a code block with line numbers: the first three lines, fading out; the arrow in the header or a click shows the first 100 lines, with the log levels, YAML, JSON, shell scripts and other code highlighted by file name. Only text gets a preview, also on public notes, and nothing in it runs. The eye in the bullet's actions switches the preview off for that file (for everyone).
 - Optional virus check of attached files with ClamAV: set `CLAMAV_ADDRESS` to your clamd (there is a commented `clamav` block in `docker-compose.yml`). A new attachment can only be downloaded once ClamAV found it clean; until then its bullet says it is being checked. A file with a virus is deleted and its bullet says so, as does one ClamAV could not check within 30 minutes. Administration → Media shows whether ClamAV answers and which version runs. Images and audio are not checked.
 
 ## [0.100.0] - 2026-12-06

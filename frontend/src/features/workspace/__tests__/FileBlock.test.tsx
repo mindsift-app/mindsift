@@ -63,9 +63,10 @@ describe('FileBlock (an attached file in a note)', () => {
   it('says when a virus was found and the file is gone', async () => {
     setServerFileSettings({ enabled: true, limitMB: 25, scan: true });
     downloads.statuses = [{ scan: 'infected', detail: 'Eicar-Test-Signature' }];
-    render(<FileBlock content="[eicar.com](media:med_ab12)" canEdit />);
+    const { container } = render(<FileBlock content="[eicar.com](media:med_ab12)" canEdit />);
     await waitFor(() => expect(screen.getByText('Virus gefunden (Eicar-Test-Signature), die Datei wurde gelöscht.')).toBeTruthy());
-    expect((screen.getByTitle('eicar.com herunterladen') as HTMLButtonElement).disabled).toBe(true);
+    expect((container.querySelector('[data-file-name]') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByTitle('eicar.com herunterladen')).toBeNull();
   });
 
   it('leaves the preview out when it is switched off for the file', async () => {

@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Download, FileText, FileArchive, FileCode, File as FileIcon, ShieldAlert } from 'lucide-react';
+import { ChevronDown, ChevronUp, Download, Eye, FileText, FileArchive, FileCode, File as FileIcon, ShieldAlert } from 'lucide-react';
 import { attachmentStatus, AttachmentStatus, downloadAttachment, filesScanned, parseMediaContent } from '../../lib/media';
 import { publicMediaRequest } from '../../lib/publicNote';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../lib/errorMessage';
 import { Spinner } from '../../components/Spinner';
 import { IndentArrows, OVERLAY_ARROW_BUTTON } from './IndentArrows';
-import { FilePreview } from './FilePreview';
+import { FilePreviewBody, useFilePreview } from './FilePreview';
 
 interface FileBlockProps {
   content: string;
@@ -79,10 +79,17 @@ export const FileBlock: React.FC<FileBlockProps> = ({
       window.clearTimeout(timer);
     };
   }, [mediaId]);
+  const pending = scan?.scan === 'pending';
+  const gone = scan?.scan === 'infected' || scan?.scan === 'failed';
+  const fileName = ref?.caption || t('media.fileUnnamed');
+  // With the virus check, the preview waits until the file was found clean (on a public page the server
+  // refuses it until then)
+  const checked = !filesScanned() || scan !== null || (mediaId ? publicMediaRequest(mediaId) !== null : false);
+  const previewState = useFilePreview(mediaId, fileName, preview && checked && !pending && !gone);
   if (!ref) {
     return <div className="text-xs text-status-err py-1">{t('media.fileBroken', { content })}</div>;
   }
-  const name = ref.caption || t('media.fileUnnamed');
+  const name = fileName;
   const download = async () => {
     if (busy) return;
     setBusy(true);
@@ -96,8 +103,7 @@ export const FileBlock: React.FC<FileBlockProps> = ({
     }
   };
   const editable = canEdit || locked;
-  const pending = scan?.scan === 'pending';
-  const gone = scan?.scan === 'infected' || scan?.scan === 'failed';
+  const shown = previewState.shown;
   return (
     <div
       className="group/file my-1 space-y-1"
@@ -107,27 +113,67 @@ export const FileBlock: React.FC<FileBlockProps> = ({
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onFocusChange?.(false);
       }}
     >
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => void download()}
-          disabled={pending || gone}
-          title={pending ? t('media.fileScanning') : t('media.fileDownload', { name })}
-          data-file-scan={scan?.scan || undefined}
-          className="flex items-center gap-2.5 min-w-0 max-w-md h-12 pl-3 pr-4 rounded-card border border-border bg-panel enabled:hover:border-accent text-left transition-colors disabled:cursor-default"
-        >
-          {gone ? (
-            <ShieldAlert className="w-5 h-5 text-status-err shrink-0" />
-          ) : (
-            <FileKindIcon name={name} className={`w-5 h-5 shrink-0 ${pending ? 'text-muted' : 'text-accent'}`} />
-          )}
-          <span className={`text-sm truncate min-w-0 ${gone ? 'text-muted line-through' : 'text-main'}`} data-file-name>
-            {name}
-          </span>
-          <span className="ml-auto pl-2 shrink-0 text-muted">
-            {busy || pending ? <Spinner /> : gone ? null : <Download className="w-4 h-4" />}
-          </span>
-        </button>
+      <div className="flex items-start gap-2">
+        {/* One frame like a code block: a header with icon, name, "Vorschau", download and the arrow, the
+            lines of a text file below it */}
+        <div className={`min-w-0 rounded-2xl overflow-hidden ${shown ? 'flex-1 max-w-2xl bg-code' : 'max-w-md bg-panel border border-border'}`}>
+          <div className={`flex items-center gap-2 pl-3 pr-1 ${shown ? 'h-10' : 'h-12'}`}>
+            {gone ? (
+              <ShieldAlert className="w-5 h-5 text-status-err shrink-0" />
+            ) : (
+              <FileKindIcon name={name} className={`w-5 h-5 shrink-0 ${pending ? 'text-muted' : 'text-accent'}`} />
+            )}
+            <button
+              type="button"
+              onClick={() => void download()}
+              disabled={pending || gone}
+              title={pending ? t('media.fileScanning') : undefined}
+              data-file-scan={scan?.scan || undefined}
+              className={`text-sm truncate min-w-0 text-left enabled:hover:underline disabled:cursor-default ${gone ? 'text-muted line-through' : 'text-main'}`}
+              data-file-name
+            >
+              {name}
+            </button>
+            {shown && (
+              <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-faint select-none shrink-0">
+                <Eye className="w-3 h-3" /> {t('media.previewLabel')}
+              </span>
+            )}
+            <span className="ml-auto flex items-center shrink-0">
+              {busy || pending ? (
+                <span className="h-11 w-11 sm:h-8 sm:w-8 flex items-center justify-center">
+                  <Spinner />
+                </span>
+              ) : (
+                !gone && (
+                  <button
+                    type="button"
+                    onClick={() => void download()}
+                    title={t('media.fileDownload', { name })}
+                    aria-label={t('media.fileDownload', { name })}
+                    className="h-11 w-11 sm:h-8 sm:w-8 flex items-center justify-center rounded-btn text-muted hover:text-main"
+                  >
+                    <Download className="w-4 h-4" />
+                  </button>
+                )
+              )}
+              {shown && (
+                <button
+                  type="button"
+                  onClick={previewState.toggle}
+                  title={previewState.open ? t('media.previewClose') : t('media.previewOpen')}
+                  aria-label={previewState.open ? t('media.previewClose') : t('media.previewOpen')}
+                  aria-expanded={previewState.open}
+                  data-file-preview-toggle-open
+                  className="h-11 w-11 sm:h-8 sm:w-8 flex items-center justify-center rounded-btn text-muted hover:text-main"
+                >
+                  {previewState.loading ? <Spinner /> : previewState.open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                </button>
+              )}
+            </span>
+          </div>
+          {shown && <FilePreviewBody state={previewState} onDownload={() => void download()} />}
+        </div>
         {editable && (onIndent || onOutdent) && (
           <div
             className={`hidden sm:flex items-center gap-0.5 shrink-0 transition-opacity ${
@@ -145,7 +191,6 @@ export const FileBlock: React.FC<FileBlockProps> = ({
           </div>
         )}
       </div>
-      {preview && !pending && !gone && <FilePreview mediaId={ref.id} name={name} onDownload={() => void download()} />}
       {pending && <p className="text-xs text-muted">{t('media.fileScanning')}</p>}
       {scan?.scan === 'infected' && <p className="text-xs text-status-err">{t('media.fileInfected', { virus: scan.detail })}</p>}
       {scan?.scan === 'failed' && <p className="text-xs text-status-err">{t('media.fileUnchecked')}</p>}
