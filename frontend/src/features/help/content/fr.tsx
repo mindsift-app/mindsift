@@ -201,6 +201,15 @@ const fr: HelpContent = {
             </p>
           </div>
           <div className="pt-2 border-t border-border">
+            <span className="font-semibold text-main block mb-1">Surligner :</span>
+            <p className="text-xs">
+              Sélectionnez du texte dans une puce et tapez <code className="text-accent font-mono">/</code> : le menu pour la sélection s'ouvre et la sélection reste. <code className="text-accent font-mono">/highlight</code> (aussi /surligner) la met en couleur, <code className="text-accent font-mono">/bold</code> (/gras) et <code className="text-accent font-mono">/italic</code> (/italique) la mettent en forme, <code className="text-accent font-mono">/code</code> en fait du code en ligne, <code className="text-accent font-mono">/link</code> le texte d'un lien. Appliquée une seconde fois, la même commande retire la mise en forme ; Échap ferme le menu. Sans sélection, /highlight surligne toute la puce et /code reste le bloc de code. Dans le texte, le surlignage s'écrit <code className="text-accent font-mono">==texte==</code>, comme dans Obsidian.
+            </p>
+            <p className="text-xs mt-1">
+              Dans les blocs de code et dans l'aperçu des fichiers joints, un double-clic (double appui sur mobile) sur un numéro de ligne marque toute la ligne, avec Maj une plage ; un autre double-clic retire la marque. Tous ceux qui voient la note voient les marques. Un aperçu replié commence à la première ligne marquée. « Retirer les marques » dans les actions de la puce les retire toutes. Faites glisser le bord inférieur pour agrandir ou réduire le code et l'aperçu ; un double-clic à cet endroit rétablit la hauteur automatique.
+            </p>
+          </div>
+          <div className="pt-2 border-t border-border">
             <span className="font-semibold text-main block mb-1">Formatage instantané pendant la saisie :</span>
             <ul className="space-y-1 text-xs">
               <li><code className="text-accent font-mono">[] </code> ou <code className="text-accent font-mono">[ ] </code> au début d'une ligne la transforme immédiatement en case à cocher.</li>

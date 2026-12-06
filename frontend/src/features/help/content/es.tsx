@@ -249,6 +249,15 @@ const es: HelpContent = {
             </p>
           </div>
           <div className="pt-2 border-t border-border">
+            <span className="font-semibold text-main block mb-1">Resaltar:</span>
+            <p className="text-xs">
+              Selecciona texto en un punto y escribe <code className="text-accent font-mono">/</code>: se abre el menú para la selección y la selección se mantiene. <code className="text-accent font-mono">/highlight</code> (también /resaltar) la resalta en color, <code className="text-accent font-mono">/bold</code> (/negrita) y <code className="text-accent font-mono">/italic</code> (/cursiva) le dan formato, <code className="text-accent font-mono">/code</code> la convierte en código en línea, <code className="text-accent font-mono">/link</code> en texto del enlace. Aplicado otra vez, el mismo comando quita el formato; Esc cierra el menú. Sin selección, /highlight resalta todo el punto y /code sigue siendo el bloque de código. En el texto se escribe <code className="text-accent font-mono">==texto==</code>, como en Obsidian.
+            </p>
+            <p className="text-xs mt-1">
+              En los bloques de código y en la vista previa de archivos adjuntos, un doble clic (doble toque en el móvil) en un número de línea marca toda la línea, con Mayús un rango; otro doble clic quita la marca. Todos los que ven la nota ven las marcas. Una vista previa plegada empieza en la primera línea marcada. «Quitar marcas» en las acciones del punto las quita todas. Arrastra el borde inferior para hacer el código y la vista previa más altos o más bajos; un doble clic ahí recupera la altura automática.
+            </p>
+          </div>
+          <div className="pt-2 border-t border-border">
             <span className="font-semibold text-main block mb-1">Formato instantáneo al escribir:</span>
             <ul className="space-y-1 text-xs">
               <li><code className="text-accent font-mono">[] </code> o <code className="text-accent font-mono">[ ] </code> al inicio de una línea lo convierte en casilla de verificación al instante.</li>

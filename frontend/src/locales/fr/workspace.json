@@ -142,7 +142,15 @@
     "secret": "Masquer une valeur (mot de passe, jeton …)",
     "drawing": "Dessin, diagramme, carte mentale",
     "templateName": "modèle",
-    "template": "Insérer le contenu d’un modèle"
+    "template": "Insérer le contenu d’un modèle",
+    "highlight": "Surligner toute la puce",
+    "bold": "Écrire en gras",
+    "italic": "Écrire en italique",
+    "selHighlight": "Surligner la sélection",
+    "selBold": "Sélection en gras",
+    "selItalic": "Sélection en italique",
+    "selCode": "Sélection en code en ligne",
+    "selLink": "Sélection comme texte du lien"
   },
   "block": {
     "expand": "Déplier les sous-puces (Ctrl+clic : tous les niveaux)",
@@ -177,7 +185,8 @@
     "pullBack": "Réintégrer la note",
     "delete": "Supprimer le bloc",
     "badgeTask": "Étendue",
-    "badgeSubtask": "Sous-tâche"
+    "badgeSubtask": "Sous-tâche",
+    "chooseSelectionCommand": "Pour la sélection"
   },
   "trash": {
     "back": "Retour aux notes",

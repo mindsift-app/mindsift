@@ -142,7 +142,15 @@
     "secret": "Ocultar un valor (contraseña, token …)",
     "drawing": "Dibujo, diagrama, mapa mental",
     "templateName": "plantilla",
-    "template": "Insertar el contenido de una plantilla"
+    "template": "Insertar el contenido de una plantilla",
+    "highlight": "Resaltar todo el punto",
+    "bold": "Escribir en negrita",
+    "italic": "Escribir en cursiva",
+    "selHighlight": "Resaltar la selección",
+    "selBold": "Selección en negrita",
+    "selItalic": "Selección en cursiva",
+    "selCode": "Selección como código en línea",
+    "selLink": "Selección como texto del enlace"
   },
   "block": {
     "expand": "Desplegar subpuntos (Ctrl+clic: todos los niveles)",
@@ -177,7 +185,8 @@
     "pullBack": "Recuperar nota",
     "delete": "Eliminar bloque",
     "badgeTask": "Ampliada",
-    "badgeSubtask": "Subtarea"
+    "badgeSubtask": "Subtarea",
+    "chooseSelectionCommand": "Para la selección"
   },
   "trash": {
     "back": "Volver a las notas",

@@ -142,7 +142,15 @@
     "secret": "Wert verstecken (Passwort, Token …)",
     "drawing": "Zeichnung, Diagramm, Mindmap",
     "templateName": "vorlage",
-    "template": "Inhalt einer Vorlage einfügen"
+    "template": "Inhalt einer Vorlage einfügen",
+    "highlight": "Ganzen Punkt markieren (Textmarker)",
+    "bold": "Fett schreiben",
+    "italic": "Kursiv schreiben",
+    "selHighlight": "Auswahl markieren (Textmarker)",
+    "selBold": "Auswahl fett",
+    "selItalic": "Auswahl kursiv",
+    "selCode": "Auswahl als Inline-Code",
+    "selLink": "Auswahl als Linktext"
   },
   "block": {
     "expand": "Unterpunkte ausklappen (Strg+Klick: alle Ebenen)",
@@ -177,7 +185,8 @@
     "pullBack": "Notiz zurückholen",
     "delete": "Block löschen",
     "badgeTask": "Erweitert",
-    "badgeSubtask": "Unteraufgabe"
+    "badgeSubtask": "Unteraufgabe",
+    "chooseSelectionCommand": "Für die Auswahl"
   },
   "trash": {
     "back": "Zurück zu den Notizen",

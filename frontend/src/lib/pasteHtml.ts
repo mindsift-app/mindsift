@@ -11,9 +11,10 @@ const BLOCK_TAGS = new Set([
 // Never pasted: buttons ("Copy code"), scripts, styles, icons
 const SKIP_TAGS = new Set(['BUTTON', 'SCRIPT', 'STYLE', 'TEMPLATE', 'SVG', 'NOSCRIPT', 'HEAD', 'TITLE', 'META', 'LINK']);
 
-/** Whether pasted HTML has code blocks worth reading it for (everything else keeps the plain text) */
+/** Whether pasted HTML has code blocks or highlighted text (<mark>, kept as ==…==) worth reading it for
+ *  (everything else keeps the plain text) */
 export function htmlHasCodeBlock(html: string): boolean {
-  return /<pre[\s>]/i.test(html);
+  return /<(pre|mark)[\s>]/i.test(html);
 }
 
 const isElement = (n: Node): n is Element => n.nodeType === 1;
@@ -85,6 +86,9 @@ function inlineText(n: Node): string {
     case 'EM':
     case 'I':
       return wrap('*');
+    case 'MARK':
+      // Highlighted text as Obsidian writes it (lib/markdown.tsx shows it highlighted)
+      return wrap('==');
     case 'CODE': {
       const t = (n.textContent || '').replace(/\s+/g, ' ');
       if (!t.trim()) return t;

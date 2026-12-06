@@ -142,7 +142,15 @@
     "secret": "Nascondi un valore (password, token …)",
     "drawing": "Disegno, diagramma, mappa mentale",
     "templateName": "modello",
-    "template": "Inserisci il contenuto di un modello"
+    "template": "Inserisci il contenuto di un modello",
+    "highlight": "Evidenzia tutto il punto",
+    "bold": "Scrivi in grassetto",
+    "italic": "Scrivi in corsivo",
+    "selHighlight": "Evidenzia la selezione",
+    "selBold": "Selezione in grassetto",
+    "selItalic": "Selezione in corsivo",
+    "selCode": "Selezione come codice in linea",
+    "selLink": "Selezione come testo del link"
   },
   "block": {
     "expand": "Espandi sottopunti (Ctrl+clic: tutti i livelli)",
@@ -177,7 +185,8 @@
     "pullBack": "Recupera nota",
     "delete": "Elimina blocco",
     "badgeTask": "Estesa",
-    "badgeSubtask": "Sottoattività"
+    "badgeSubtask": "Sottoattività",
+    "chooseSelectionCommand": "Per la selezione"
   },
   "trash": {
     "back": "Torna alle note",

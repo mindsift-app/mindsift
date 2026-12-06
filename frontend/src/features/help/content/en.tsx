@@ -195,6 +195,15 @@ const en: HelpContent = {
             </p>
           </div>
           <div className="pt-2 border-t border-border">
+            <span className="font-semibold text-main block mb-1">Highlighting:</span>
+            <p className="text-xs">
+              Select text in a bullet and type <code className="text-accent font-mono">/</code>: the menu for the selection opens and the selection stays. <code className="text-accent font-mono">/highlight</code> marks it in colour, <code className="text-accent font-mono">/bold</code> and <code className="text-accent font-mono">/italic</code> format it, <code className="text-accent font-mono">/code</code> makes it inline code, <code className="text-accent font-mono">/link</code> its link text. Applied again, the same command takes the formatting off; Esc closes the menu. Without a selection /highlight marks the whole bullet, and /code stays the code block. In the text the marking is written <code className="text-accent font-mono">==text==</code>, as in Obsidian.
+            </p>
+            <p className="text-xs mt-1">
+              In code blocks and in the preview of attached files, a double click (a double tap on phones) on a line number marks the whole line, with Shift a range; another double click takes the mark off. Everyone who sees the note sees the marks. A folded file preview starts at the first marked line. "Remove marks" in the bullet's actions removes them all. Drag the bottom edge to make code and preview taller or shorter; a double click there brings back the automatic height.
+            </p>
+          </div>
+          <div className="pt-2 border-t border-border">
             <span className="font-semibold text-main block mb-1">Instant formatting while writing:</span>
             <ul className="space-y-1 text-xs">
               <li><code className="text-accent font-mono">[] </code> or <code className="text-accent font-mono">[ ] </code> at the start of a line turns it into a to-do checkbox right away.</li>
