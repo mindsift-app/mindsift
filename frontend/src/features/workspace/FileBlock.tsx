@@ -116,8 +116,20 @@ export const FileBlock: React.FC<FileBlockProps> = ({
       <div className="flex items-start gap-2">
         {/* One frame like a code block: a header with icon, name, "Vorschau", download and the arrow, the
             lines of a text file below it */}
-        <div className={`min-w-0 rounded-2xl overflow-hidden ${shown ? 'flex-1 max-w-2xl bg-code' : 'max-w-md bg-panel border border-border'}`}>
+        <div className={`min-w-0 rounded-2xl overflow-hidden ${shown ? 'flex-1 w-full bg-code' : 'max-w-md bg-panel border border-border'}`}>
           <div className={`flex items-center gap-2 pl-3 pr-1 ${shown ? 'h-10' : 'h-12'}`}>
+            {/* With the preview the tile is as wide as a code block and, like it, has the indent arrows at the
+                top left (phones indent with the bar above the keyboard) */}
+            {shown && editable && (onIndent || onOutdent) && (
+              <IndentArrows
+                onIndent={onIndent}
+                onOutdent={onOutdent}
+                canIndent={canIndent}
+                canOutdent={canOutdent}
+                locked={locked}
+                buttonClassName="hidden sm:flex items-center justify-center h-8 w-6 rounded-btn text-faint hover:text-main disabled:opacity-40 -ml-1.5"
+              />
+            )}
             {gone ? (
               <ShieldAlert className="w-5 h-5 text-status-err shrink-0" />
             ) : (
@@ -139,7 +151,9 @@ export const FileBlock: React.FC<FileBlockProps> = ({
                 <Eye className="w-3 h-3" /> {t('media.previewLabel')}
               </span>
             )}
-            <span className="ml-auto flex items-center shrink-0">
+            {/* Right after the name, like the code block's controls: the top right corner stays free for the
+                bullet's floating actions */}
+            <span className="flex items-center shrink-0">
               {busy || pending ? (
                 <span className="h-11 w-11 sm:h-8 sm:w-8 flex items-center justify-center">
                   <Spinner />
@@ -174,7 +188,7 @@ export const FileBlock: React.FC<FileBlockProps> = ({
           </div>
           {shown && <FilePreviewBody state={previewState} onDownload={() => void download()} />}
         </div>
-        {editable && (onIndent || onOutdent) && (
+        {!shown && editable && (onIndent || onOutdent) && (
           <div
             className={`hidden sm:flex items-center gap-0.5 shrink-0 transition-opacity ${
               locked ? '' : '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/file:opacity-100 focus-within:opacity-100'
