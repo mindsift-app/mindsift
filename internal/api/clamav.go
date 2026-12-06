@@ -72,7 +72,7 @@ func clamdCommand(ctx context.Context, addr, cmd string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	if _, err := conn.Write([]byte(cmd + "\x00")); err != nil {
 		return "", fmt.Errorf("%w: %v", errClamdUnreachable, err)
 	}
@@ -91,7 +91,7 @@ func clamdScan(ctx context.Context, addr string, r io.Reader) (found string, err
 	if err != nil {
 		return "", err
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	if _, err := conn.Write([]byte("zINSTREAM\x00")); err != nil {
 		return "", fmt.Errorf("%w: %v", errClamdUnreachable, err)
 	}
