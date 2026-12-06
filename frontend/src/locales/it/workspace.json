@@ -425,6 +425,8 @@
     "takePhoto": "Scatta foto",
     "pastingImage_one": "Caricamento immagine…",
     "pastingImage_other": "Caricamento di {{count}} immagini…",
+    "pastingFile_one": "Caricamento del file…",
+    "pastingFile_other": "Caricamento di {{count}} file…",
     "pasteOffline": "Le immagini si possono incollare solo con una connessione. Incollale di nuovo quando sei online.",
     "pasteFailed_one": "Immagine non incollata: {{error}}",
     "pasteFailed_other": "{{count}} immagini non incollate: {{error}}",

@@ -580,8 +580,13 @@ export class DocSyncEngine {
     this.redoStack = [];
     const top = this.undoStack[this.undoStack.length - 1];
     if (step.textKey && top && top.textKey === step.textKey && step.at - top.at < UNDO_GROUP_MS) {
-      // Same block, still typing: keep the original text as undo target, update the expected result
-      top.checks = step.checks;
+      // Same block, still typing: keep the original text as undo target, update the expected result. A part
+      // the group had not touched yet (marked lines moved by this keystroke) goes back to its state before
+      // this step, which is also its state before the group
+      for (const op of step.inverse) {
+        if (!top.inverse.some((o) => o.kind === op.kind && o.blockId === op.blockId)) top.inverse.push(op);
+      }
+      top.checks = [...step.checks, ...top.checks.filter((c) => !step.checks.some((n) => n.kind === c.kind && 'blockId' in n && 'blockId' in c && n.blockId === c.blockId))];
       top.at = step.at;
     } else {
       this.pushUndo(step);

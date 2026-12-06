@@ -425,6 +425,8 @@
     "takePhoto": "Hacer foto",
     "pastingImage_one": "Subiendo imagen…",
     "pastingImage_other": "Subiendo {{count}} imágenes…",
+    "pastingFile_one": "Subiendo archivo…",
+    "pastingFile_other": "Subiendo {{count}} archivos…",
     "pasteOffline": "Las imágenes solo se pueden pegar con conexión. Vuelve a pegarlas cuando estés en línea.",
     "pasteFailed_one": "Imagen no pegada: {{error}}",
     "pasteFailed_other": "{{count}} imágenes no pegadas: {{error}}",

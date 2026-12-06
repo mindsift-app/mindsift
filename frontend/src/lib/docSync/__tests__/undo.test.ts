@@ -89,6 +89,26 @@ describe('undo/redo', () => {
     expect(server.doc.blocks.get('a')!.content).toBe('Hallo Welt');
   });
 
+  it('groups typing in a code block with marked lines, the marks moving along, into one step', async () => {
+    const server = new Server([['a', 'eins\nzwei']]);
+    const e = await engineFor(server);
+    edit(e, (b) => [{ ...b[0], type: 'code', lines: '2' }]);
+    clock += 5000;
+    // Typing; Enter at the start moves the mark one line down (useBlockEditing.ts sends both together)
+    edit(e, (b) => [{ ...b[0], content: 'eins\nzwei!' }]);
+    clock += 300;
+    edit(e, (b) => [{ ...b[0], content: '\neins\nzwei!', lines: '3' }]);
+    clock += 300;
+    edit(e, (b) => [{ ...b[0], content: 'neu\neins\nzwei!', lines: '3' }]);
+    expect(e.undo().ok).toBe(true);
+    expect(texts(e)).toEqual(['eins\nzwei']);
+    expect(flat(e)[0].lines || '').toBe('2');
+    expect(flat(e)[0].type).toBe('code');
+    expect(e.redo().ok).toBe(true);
+    expect(texts(e)).toEqual(['neu\neins\nzwei!']);
+    expect(flat(e)[0].lines).toBe('3');
+  });
+
   it('separates typing steps after a pause', async () => {
     const server = new Server([['a', '']]);
     const e = await engineFor(server);

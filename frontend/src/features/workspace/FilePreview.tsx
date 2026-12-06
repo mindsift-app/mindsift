@@ -7,9 +7,24 @@ import { firstMarkedLine, lineRanges } from '../../lib/lineRanges';
 import { highlightCode } from './CodeBlockEditor';
 import { HeightHandle, LineBands, LineGutter } from './LineMarks';
 
-/** Lines shown folded and unfolded */
+/** Lines shown folded and unfolded; folded with marks it grows to show them, up to PREVIEW_FOLDED_MAX */
 export const PREVIEW_FOLDED = 3;
+export const PREVIEW_FOLDED_MAX = 10;
 export const PREVIEW_UNFOLDED = 100;
+
+/**
+ * How many lines the folded preview shows: three, or with marks as many as it takes to show the marked
+ * lines from the first one on (with a line before and after them), at most PREVIEW_FOLDED_MAX.
+ */
+export function foldedCount(lines: string | undefined): number {
+  const ranges = lineRanges(lines);
+  if (ranges.length === 0) return PREVIEW_FOLDED;
+  const start = previewStart(lines, false);
+  const limit = start + PREVIEW_FOLDED_MAX - 1;
+  let last = ranges[0][0];
+  for (const [a, b] of ranges) if (a <= limit) last = Math.max(last, Math.min(b, limit));
+  return Math.min(PREVIEW_FOLDED_MAX, Math.max(PREVIEW_FOLDED, last + 1 - start + 1));
+}
 
 /** The language a file's name suggests: .log is a log, else a known code extension (.yml, .json, .sh …). */
 export function previewLanguage(name: string): string | undefined {
@@ -43,7 +58,7 @@ export interface FilePreviewState {
 }
 
 // Lines of an attached text file (FileBlock.tsx shows them under its header): three lines folded (from
-// the first marked line on, when the bullet marks lines), 100 open. Only for text (the server says so);
+// the first marked line on, and as many as the marks take, up to ten), 100 open, scrolled to the first mark. Only for text (the server says so);
 // nothing in it runs: the lines come as JSON and are shown as text, highlighted by Prism where the name
 // says the language. Open or folded is each viewer's own.
 export function useFilePreview(mediaId: string | undefined, name: string, enabled: boolean, marks?: string): FilePreviewState {
@@ -54,19 +69,20 @@ export function useFilePreview(mediaId: string | undefined, name: string, enable
   const lang = previewLanguage(name);
   // Folded, the window follows the first mark; marking a line in the open preview does not move it
   const foldedFrom = previewStart(marks, false);
+  const folded = foldedCount(marks);
   const openFrom = previewStart(marks, true);
 
   useEffect(() => {
     if (!mediaId || !enabled) return;
     let alive = true;
-    attachmentPreview(mediaId, open ? PREVIEW_UNFOLDED : PREVIEW_FOLDED, open ? openFrom : foldedFrom)
+    attachmentPreview(mediaId, open ? PREVIEW_UNFOLDED : folded, open ? openFrom : foldedFrom)
       .then((p) => alive && setPreview(p))
       .catch(() => {}); // offline or gone: no preview, the download says why
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- open is loaded by toggle; the window moves with the marks only while folded
-  }, [mediaId, enabled, foldedFrom]);
+  }, [mediaId, enabled, foldedFrom, folded]);
 
   const text = preview?.lines?.join('\n') ?? '';
   useEffect(() => {
@@ -84,7 +100,7 @@ export function useFilePreview(mediaId: string | undefined, name: string, enable
     if (!mediaId || loading) return;
     const next = !open;
     setLoading(true);
-    attachmentPreview(mediaId, next ? PREVIEW_UNFOLDED : PREVIEW_FOLDED, next ? openFrom : foldedFrom)
+    attachmentPreview(mediaId, next ? PREVIEW_UNFOLDED : folded, next ? openFrom : foldedFrom)
       .then((p) => {
         setPreview(p);
         setOpen(next);
@@ -121,6 +137,17 @@ export const FilePreviewBody: React.FC<FilePreviewBodyProps> = ({ state, onDownl
   const [dragHeight, setDragHeight] = useState<number | null>(null);
   const boxRef = useRef<HTMLDivElement | null>(null);
   const fixed = open ? (dragHeight ?? height) : 0;
+  // Opened, the lines start where the marks are (with a line before them), not at the top of the file;
+  // the lines above are a scroll away. Only when it opens, so marking more lines does not move it.
+  const firstMark = firstMarkedLine(marks);
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!open || !box || firstMark <= start) return;
+    const row = box.querySelector<HTMLElement>(`[data-line-number="${firstMark}"]`);
+    if (!row) return;
+    box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - row.offsetHeight;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the preview opens (or its lines arrive)
+  }, [open, start, lines.length]);
   return (
     <>
       <div
@@ -143,7 +170,9 @@ export const FilePreviewBody: React.FC<FilePreviewBodyProps> = ({ state, onDownl
             onClick={toggle}
             title={t('media.previewOpen')}
             aria-label={t('media.previewOpen')}
-            className={`absolute inset-y-0 right-0 ${onMarkLines ? 'left-11 sm:left-10' : 'left-0'} bg-linear-to-b from-transparent from-40% to-code cursor-pointer`}
+            className={`absolute inset-y-0 right-0 ${onMarkLines ? 'left-11 sm:left-10' : 'left-0'} cursor-pointer`}
+            // Only the last line fades out, so marks above it stay readable however many lines show
+            style={{ backgroundImage: 'linear-gradient(to bottom, transparent calc(100% - 1.75rem), var(--bg-code))' }}
           />
         )}
       </div>

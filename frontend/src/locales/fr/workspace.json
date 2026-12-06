@@ -425,6 +425,8 @@
     "takePhoto": "Prendre une photo",
     "pastingImage_one": "Envoi de l’image…",
     "pastingImage_other": "Envoi de {{count}} images…",
+    "pastingFile_one": "Téléversement du fichier…",
+    "pastingFile_other": "Téléversement de {{count}} fichiers…",
     "pasteOffline": "Les images ne peuvent être collées qu’avec une connexion. Collez-les à nouveau une fois en ligne.",
     "pasteFailed_one": "Image non collée : {{error}}",
     "pasteFailed_other": "{{count}} images non collées : {{error}}",

@@ -1992,14 +1992,18 @@ function dimSecretRefs(text: string): React.ReactNode[] {
 }
 
 // Pasted or dropped images on their way: the same look as the /image picker while it uploads
-export const PastingImagesNotice: React.FC<{ count: number }> = ({ count }) => {
+// Images and (dropped) attached files on their way, each named for what it is
+export const PastingImagesNotice: React.FC<{ count: number; files?: number }> = ({ count, files = 0 }) => {
   const { t } = useTranslation('workspace');
+  const text = [count > 0 ? t('media.pastingImage', { count }) : '', files > 0 ? t('media.pastingFile', { count: files }) : '']
+    .filter(Boolean)
+    .join(' ');
   return (
     <div
       data-testid="pasting-images"
       className="my-1 flex items-center gap-2 px-3 py-3 rounded-card border-2 border-dashed border-border bg-panel text-xs text-muted select-none"
     >
-      <Spinner size="md" tone="accent" /> {t('media.pastingImage', { count })}
+      <Spinner size="md" tone="accent" /> {text}
     </div>
   );
 };
