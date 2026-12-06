@@ -28,10 +28,8 @@ const mcpImageLimitText = "{imageLimit}"
 
 // mcpDescription: a tool's description with the server's own limits
 func (s *Server) mcpDescription(t mcpTool) string {
-	if !strings.Contains(t.Description, mcpImageLimitText) {
-		return t.Description
-	}
-	return strings.ReplaceAll(t.Description, mcpImageLimitText, strconv.FormatInt(s.mediaLimit("image")>>20, 10)+" MB")
+	d := strings.ReplaceAll(t.Description, mcpImageLimitText, strconv.FormatInt(s.mediaLimit("image")>>20, 10)+" MB")
+	return strings.ReplaceAll(d, mcpFileLimitText, strconv.FormatInt(s.mediaLimit(blockfmt.KindFile)>>20, 10)+" MB")
 }
 
 // mcpLargeBody: MCP requests above this size (in practice add_note_image with data) take a place in

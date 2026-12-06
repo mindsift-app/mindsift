@@ -472,6 +472,26 @@ var mcpWriteTools = []mcpTool{
 		},
 	},
 	{
+		Name: "add_note_file",
+		Description: "Attach a file to a note as its own bullet, placed like add_note_bullet: the user downloads it as it is. Use it for a file meant to be used as a whole (a docker-compose.yml, a config, a script, a CSV, a report), " +
+			"where copying a code block into a file would be an extra step; short snippets to read stay code bullets. Give the file name with its extension and exactly one of text (the content as text, e.g. YAML) or data (any file as base64). " +
+			"At most " + mcpFileLimitText + " per file. lines marks lines in its preview (e.g. \"3-5\"). Refused while the administration has switched attached files off. " +
+			"Returns the note with addedId (the bullet) and mediaId; with a virus check the file can be read and downloaded once it was found clean.",
+		Scope: storage.ScopeNotesWrite,
+		Schema: schema([]string{"noteId", "name"}, map[string]any{
+			"noteId":   prop("string", "Note id"),
+			"name":     prop("string", "File name with extension, e.g. docker-compose.yml"),
+			"text":     prop("string", "The file's content as text (UTF-8); leave out when giving data"),
+			"data":     prop("string", "The file as base64 (any format); leave out when giving text"),
+			"lines":    prop("string", "Lines to mark in the file's preview, e.g. \"3-5,12\" (optional)"),
+			"afterId":  prop("string", "Insert right after this bullet, on its level (optional)"),
+			"parentId": prop("string", "Insert as the last child of this bullet (optional; ignored with afterId)"),
+		}),
+		run: func(ctx context.Context, s *Server, userID string, actor *apiActor, args json.RawMessage) (any, error) {
+			return s.mcpAddNoteFile(ctx, userID, actor, args)
+		},
+	},
+	{
 		Name: "update_note_bullet",
 		Description: "Change one bullet of a note: its text, tick or untick a to-do, or its type. Bullet ids come from get_note. " +
 			"A drawing is replaced as a whole: text is the new drawing (Mermaid or the JSON model, see drawing_help); type drawing turns a bullet into one. " +

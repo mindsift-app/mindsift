@@ -246,7 +246,8 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 // mcpBodyLimit: an MCP request may carry one image of the largest allowed size as base64 (add_note_image),
 // which is a third larger than the file, plus room for the rest of the call.
 func (s *Server) mcpBodyLimit() int64 {
-	if n := base64.StdEncoding.EncodedLen(int(s.mediaLimit("image"))) + 1<<20; int64(n) > defaultMaxBody {
+	largest := max(s.mediaLimit("image"), s.mediaLimit(blockfmt.KindFile)) // add_note_file carries a file
+	if n := base64.StdEncoding.EncodedLen(int(largest)) + 1<<20; int64(n) > defaultMaxBody {
 		return int64(n)
 	}
 	return defaultMaxBody
@@ -1019,8 +1020,20 @@ var mcpTools = []mcpTool{
 		},
 	},
 	{
+		Name: "read_note_file",
+		Description: "Read an attached file of a note (a bullet of type file, e.g. a log or a config) as text, in pieces: lines comes back as \"<number>| <text>\" per line, from line from on (default 1), " +
+			"up to lines lines (default 200, at most 500; long lines are cut at 1000 characters). more and nextFrom tell where the next piece starts; read on only as far as needed. " +
+			"text is false for a file that is no text (an archive, a PDF): nothing to read then. marked holds the lines the bullet marks. " +
+			"To point the user to lines that matter (the error in a log), mark them with update_note_bullet (lines, e.g. \"120-124\"): they show highlighted in the note.",
+		Scope:  storage.ScopeNotesRead,
+		Schema: schema([]string{"noteId", "bulletId"}, map[string]any{"noteId": prop("string", "Note id"), "bulletId": prop("string", "Id of the file bullet (get_note lists them)"), "from": map[string]any{"type": "integer", "description": "First line to read (1-based), optional"}, "lines": map[string]any{"type": "integer", "description": "How many lines (1–500, default 200), optional"}}),
+		run: func(_ context.Context, s *Server, userID string, _ *apiActor, args json.RawMessage) (any, error) {
+			return s.mcpReadNoteFile(userID, args)
+		},
+	},
+	{
 		Name:        "get_note",
-		Description: "One note: content is its bullets as an indented Markdown list (one tab per level; - [ ] / - [x] are to-dos); bullets lists them with their ids, level and type, for add_note_bullet / update_note_bullet / delete_note_bullet. {{secret:…}} is a hidden value (the user keeps it off the screen; the format still says secret); it cannot be read here, keep it unchanged when editing the bullet. {{mention:<user id>}} in bullets is an @-mention of a person (content shows it as @Name); keep it unchanged as well. Drawings (type drawing) are described in words: shapes with their text, arrows as „A“ → „B“ (label).",
+		Description: "One note: content is its bullets as an indented Markdown list (one tab per level; - [ ] / - [x] are to-dos); bullets lists them with their ids, level and type, for add_note_bullet / update_note_bullet / delete_note_bullet. {{secret:…}} is a hidden value (the user keeps it off the screen; the format still says secret); it cannot be read here, keep it unchanged when editing the bullet. {{mention:<user id>}} in bullets is an @-mention of a person (content shows it as @Name); keep it unchanged as well. Drawings (type drawing) are described in words: shapes with their text, arrows as „A“ → „B“ (label). Attached files (type file) show as [Datei: name] with their marked lines below; read_note_file reads their content.",
 		Scope:       storage.ScopeNotesRead,
 		Schema:      schema([]string{"id"}, map[string]any{"id": prop("string", "Note id")}),
 		run: func(_ context.Context, s *Server, userID string, _ *apiActor, args json.RawMessage) (any, error) {
