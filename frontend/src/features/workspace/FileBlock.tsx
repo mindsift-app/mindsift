@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Download, FileText, FileArchive, FileCode, File as FileIcon } from 'lucide-react';
-import { downloadAttachment, parseMediaContent } from '../../lib/media';
+import React, { useEffect, useState } from 'react';
+import { Download, FileText, FileArchive, FileCode, File as FileIcon, ShieldAlert } from 'lucide-react';
+import { attachmentStatus, AttachmentStatus, downloadAttachment, filesScanned, parseMediaContent } from '../../lib/media';
+import { publicMediaRequest } from '../../lib/publicNote';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../lib/errorMessage';
 import { Spinner } from '../../components/Spinner';
@@ -32,8 +33,13 @@ function FileKindIcon({ name, className }: { name: string; className: string }) 
   return <FileIcon className={className} />;
 }
 
+// How often a file waiting for its virus check asks whether it is done (ms)
+const SCAN_POLL = 4000;
+
 // An attached file (log, archive, document): its name and a download button. The file is never shown
-// in the browser, only saved (the server sends it as a download of bytes too).
+// in the browser, only saved (the server sends it as a download of bytes too). Where the server checks
+// files for viruses (ClamAV) the tile says while the check runs, and when the file was deleted because
+// of a virus or because it could not be checked; on a public page the download says so instead.
 export const FileBlock: React.FC<FileBlockProps> = ({
   content,
   onIndent,
@@ -48,6 +54,27 @@ export const FileBlock: React.FC<FileBlockProps> = ({
   const ref = parseMediaContent(content);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scan, setScan] = useState<AttachmentStatus | null>(null);
+  const mediaId = ref?.id;
+  useEffect(() => {
+    if (!mediaId || !filesScanned() || publicMediaRequest(mediaId)) return;
+    let alive = true;
+    let timer: number | undefined;
+    const look = () => {
+      attachmentStatus(mediaId)
+        .then((st) => {
+          if (!alive) return;
+          setScan(st);
+          if (st.scan === 'pending') timer = window.setTimeout(look, SCAN_POLL);
+        })
+        .catch(() => {}); // offline or gone: the download tells
+    };
+    look();
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [mediaId]);
   if (!ref) {
     return <div className="text-xs text-status-err py-1">{t('media.fileBroken', { content })}</div>;
   }
@@ -65,6 +92,8 @@ export const FileBlock: React.FC<FileBlockProps> = ({
     }
   };
   const editable = canEdit || locked;
+  const pending = scan?.scan === 'pending';
+  const gone = scan?.scan === 'infected' || scan?.scan === 'failed';
   return (
     <div
       className="group/file my-1 space-y-1"
@@ -78,14 +107,22 @@ export const FileBlock: React.FC<FileBlockProps> = ({
         <button
           type="button"
           onClick={() => void download()}
-          title={t('media.fileDownload', { name })}
-          className="flex items-center gap-2.5 min-w-0 max-w-md h-12 pl-3 pr-4 rounded-card border border-border bg-panel hover:border-accent text-left transition-colors"
+          disabled={pending || gone}
+          title={pending ? t('media.fileScanning') : t('media.fileDownload', { name })}
+          data-file-scan={scan?.scan || undefined}
+          className="flex items-center gap-2.5 min-w-0 max-w-md h-12 pl-3 pr-4 rounded-card border border-border bg-panel enabled:hover:border-accent text-left transition-colors disabled:cursor-default"
         >
-          <FileKindIcon name={name} className="w-5 h-5 text-accent shrink-0" />
-          <span className="text-sm text-main truncate min-w-0" data-file-name>
+          {gone ? (
+            <ShieldAlert className="w-5 h-5 text-status-err shrink-0" />
+          ) : (
+            <FileKindIcon name={name} className={`w-5 h-5 shrink-0 ${pending ? 'text-muted' : 'text-accent'}`} />
+          )}
+          <span className={`text-sm truncate min-w-0 ${gone ? 'text-muted line-through' : 'text-main'}`} data-file-name>
             {name}
           </span>
-          <span className="ml-auto pl-2 shrink-0 text-muted">{busy ? <Spinner /> : <Download className="w-4 h-4" />}</span>
+          <span className="ml-auto pl-2 shrink-0 text-muted">
+            {busy || pending ? <Spinner /> : gone ? null : <Download className="w-4 h-4" />}
+          </span>
         </button>
         {editable && (onIndent || onOutdent) && (
           <div
@@ -104,6 +141,9 @@ export const FileBlock: React.FC<FileBlockProps> = ({
           </div>
         )}
       </div>
+      {pending && <p className="text-xs text-muted">{t('media.fileScanning')}</p>}
+      {scan?.scan === 'infected' && <p className="text-xs text-status-err">{t('media.fileInfected', { virus: scan.detail })}</p>}
+      {scan?.scan === 'failed' && <p className="text-xs text-status-err">{t('media.fileUnchecked')}</p>}
       {error && <p className="text-xs text-status-err">{error}</p>}
     </div>
   );

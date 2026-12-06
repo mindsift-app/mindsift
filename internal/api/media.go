@@ -49,10 +49,11 @@ func (s *Server) mediaLimit(kind string) int64 {
 type fileSettings struct {
 	Enabled bool `json:"enabled"`
 	LimitMB int  `json:"limitMB"` // MEDIA_MAX_FILE_MB
+	Scan    bool `json:"scan"`    // checked for viruses before they can be downloaded (CLAMAV_ADDRESS)
 }
 
 func (s *Server) fileSettings() fileSettings {
-	out := fileSettings{true, storage.DefaultFileLimitMB}
+	out := fileSettings{true, storage.DefaultFileLimitMB, s.scanEnabled()}
 	if sys, _ := s.store.GetSystemSettings(); sys != nil {
 		if sys.Files != nil {
 			out.Enabled = *sys.Files
@@ -275,6 +276,17 @@ func (s *Server) saveAttachment(userID, docID, name string, src io.Reader, size 
 		logFailed("Removing the entry of a media file that was not written", s.store.DeleteMediaRow(m.ID), "id", m.ID)
 		return nil, http.StatusInternalServerError, errSaveFile
 	}
+	// With clamd the file waits for its virus check before anyone can download it (clamav.go)
+	if s.scanEnabled() {
+		if err := s.store.MarkMediaPending(m.ID); err != nil {
+			slog.Error("Queueing a virus check failed", "id", m.ID, "error", err)
+			_ = os.Remove(path)
+			logFailed("Removing the entry of a media file that was not queued", s.store.DeleteMediaRow(m.ID), "id", m.ID)
+			return nil, http.StatusInternalServerError, errSaveFile
+		}
+		m.Scan = storage.ScanPending
+		s.wakeScans()
+	}
 	return m, 0, nil
 }
 
@@ -302,7 +314,46 @@ func mediaResponse(m *storage.Media) map[string]any {
 	if m.Name != "" {
 		out["name"] = m.Name
 	}
+	if m.Scan != "" {
+		out["scan"] = m.Scan
+	}
 	return out
+}
+
+// writeScanRefusal answers for an attached file that cannot be downloaded because of its virus check:
+// 409 file_scanning while it waits, 410 file_infected or file_unchecked once it is gone. false: the file
+// may be sent.
+func writeScanRefusal(w http.ResponseWriter, m *storage.Media) bool {
+	switch m.Scan {
+	case storage.ScanPending:
+		writeErrorCode(w, http.StatusConflict, "file_scanning", "Die Datei wird noch auf Viren geprüft")
+	case storage.ScanInfected:
+		writeErrorCode(w, http.StatusGone, "file_infected", "In der Datei wurde ein Virus gefunden, sie wurde gelöscht")
+	case storage.ScanFailed:
+		writeErrorCode(w, http.StatusGone, "file_unchecked", "Die Datei konnte nicht auf Viren geprüft werden und wurde gelöscht")
+	default:
+		return false
+	}
+	return true
+}
+
+// handleMediaStatus: GET /media/{id}/status – the virus check of an attached file ({scan, detail}; scan
+// "" when it can be downloaded), for the bullet that shows it. Same access as the file.
+func (s *Server) handleMediaStatus(w http.ResponseWriter, r *http.Request) {
+	userID := auth.GetUserID(r.Context())
+	m, err := s.store.GetMedia(chi.URLParam(r, "id"))
+	if err != nil || !s.store.CanReadMedia(userID, m) {
+		writeError(w, http.StatusNotFound, storage.ErrMediaNotFound.Error())
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]string{"scan": m.Scan, "detail": m.ScanDetail})
+}
+
+// handleAdminClamAV: GET /admin/clamav – whether clamd (CLAMAV_ADDRESS) answers, its version and how many
+// files wait for their check.
+func (s *Server) handleAdminClamAV(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, s.clamavStatus(r.Context()))
 }
 
 // handleUploadMedia: POST /documents/{id}/media (multipart, field "file"); with the field kind=file the
@@ -448,6 +499,9 @@ func (s *Server) handleGetMedia(w http.ResponseWriter, r *http.Request) {
 	m, err := s.store.GetMedia(chi.URLParam(r, "id"))
 	if err != nil || !s.store.CanReadMedia(userID, m) {
 		writeError(w, http.StatusNotFound, storage.ErrMediaNotFound.Error())
+		return
+	}
+	if writeScanRefusal(w, m) {
 		return
 	}
 	f, err := os.Open(s.mediaPath(m))

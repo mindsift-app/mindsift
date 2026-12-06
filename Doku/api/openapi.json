@@ -5327,6 +5327,44 @@
           }
         }
       }
+    },
+    "/api/v1/media/{id}/status": {
+      "get": {
+        "summary": "Virus check of an attached file",
+        "description": "The virus check of an attached file (CLAMAV_ADDRESS): {scan, detail}; scan is empty when the file can be downloaded, pending while clamd has not checked it, infected or failed once it was deleted. Same access as the file; otherwise 404",
+        "tags": [
+          "Workspace"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON; errors as {\"error\": \"…\"}"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/clamav": {
+      "get": {
+        "summary": "Virus check (ClamAV) status",
+        "description": "Admins only: {configured, reachable, version, error, pending}: whether CLAMAV_ADDRESS is set, clamd answers, its version, and how many attached files wait for their check",
+        "tags": [
+          "Administration"
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON; errors as {\"error\": \"…\"}"
+          }
+        }
+      }
     }
   }
 }

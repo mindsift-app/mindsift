@@ -100,6 +100,7 @@ var migrations = []migration{
 	{73, "Duplicate index on the task list of tasks removed", (*Store).migrateDropTaskListIndex},
 	{74, "Tasks without a due date, link or triage time hold '' instead of NULL", (*Store).migrateThoughtNulls},
 	{75, "Files attached to notes keep their name", (*Store).migrateMediaName},
+	{76, "Virus check of attached files (ClamAV)", (*Store).migrateMediaScan},
 }
 
 // migrationBlockRefs creates block_refs: until it has run (earlier steps that rewrite notes), writing a
@@ -584,4 +585,20 @@ func (s *Store) migrateLookupIndexes() error {
 // for the download and the extension in backups. Images and recordings leave it empty.
 func (s *Store) migrateMediaName() error {
 	return s.execSchemaStatement(`ALTER TABLE media ADD COLUMN name TEXT NOT NULL DEFAULT ''`)
+}
+
+// migrateMediaScan is migration 76: the virus check of attached files (CLAMAV_ADDRESS). scan is ”
+// (nothing to check or checked clean), pending, infected or failed; scan_detail the virus or the reason,
+// scan_tries the attempts that did not reach clamd, scan_next_at when the next one is due.
+func (s *Store) migrateMediaScan() error {
+	for _, col := range []string{
+		"scan TEXT NOT NULL DEFAULT ''", "scan_detail TEXT NOT NULL DEFAULT ''",
+		"scan_tries INTEGER NOT NULL DEFAULT 0", "scan_next_at TEXT NOT NULL DEFAULT ''",
+	} {
+		name := strings.Fields(col)[0]
+		if err := s.execSchemaStatement(`ALTER TABLE media ADD COLUMN ` + col); err != nil {
+			return fmt.Errorf("media.%s: %w", name, err)
+		}
+	}
+	return s.execSchemaStatement(`CREATE INDEX IF NOT EXISTS idx_media_scan ON media(scan) WHERE scan = 'pending'`)
 }

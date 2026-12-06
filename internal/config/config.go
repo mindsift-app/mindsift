@@ -135,6 +135,9 @@ type Config struct {
 	// up to 1 MB). Unset: derived from the memory the server may use (drawLiveDefaultMB), since the
 	// server's memory grows by about 3 MB per MB held, more for a moment while full sessions end.
 	DrawLiveMaxMB int
+	// ClamAVAddress: CLAMAV_ADDRESS, where clamd listens (host:port, tcp://host:port or unix:/path); set, every
+	// file attached to a note is checked there before anyone can download it. Empty: no check.
+	ClamAVAddress string
 	// RestoreUploadMaxGB: RESTORE_UPLOAD_MAX_GB, the largest backup the administration takes as an upload to
 	// restore (default 100)
 	RestoreUploadMaxGB int
@@ -740,7 +743,8 @@ func Load() *Config {
 			PasswordFile: strings.TrimSpace(os.Getenv("ADMIN_PASSWORD_FILE")),
 			Email:        strings.TrimSpace(os.Getenv("ADMIN_EMAIL")),
 		},
-		OIDC: loadOIDC(),
+		OIDC:          loadOIDC(),
+		ClamAVAddress: strings.TrimSpace(os.Getenv("CLAMAV_ADDRESS")),
 		Media: MediaConfig{
 			MaxImageMB:       envInt("MEDIA_MAX_IMAGE_MB", 0, 1, 1000),
 			MaxAudioMB:       envInt("MEDIA_MAX_AUDIO_MB", 0, 1, 2000),

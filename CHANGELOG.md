@@ -8,6 +8,9 @@ Versions without a git tag were development states and were never published as a
 
 ## [Unreleased]
 
+### Added
+- Optional virus check of attached files with ClamAV: set `CLAMAV_ADDRESS` to your clamd (there is a commented `clamav` block in `docker-compose.yml`). A new attachment can only be downloaded once ClamAV found it clean; until then its bullet says it is being checked. A file with a virus is deleted and its bullet says so, as does one ClamAV could not check within 30 minutes. Administration → Media shows whether ClamAV answers and which version runs. Images and audio are not checked.
+
 ## [0.100.0] - 2026-12-06
 
 ### Added

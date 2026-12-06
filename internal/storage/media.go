@@ -30,6 +30,79 @@ type Media struct {
 	Size      int64  `json:"size"`
 	SourceURL string `json:"sourceUrl,omitempty"` // copied from this address (external image)
 	CreatedAt string `json:"createdAt"`
+	// Scan: the virus check of an attached file (CLAMAV_ADDRESS): "" nothing to check or clean, else
+	// ScanPending, ScanInfected or ScanFailed; ScanDetail names the virus or why the check failed.
+	Scan       string `json:"scan,omitempty"`
+	ScanDetail string `json:"scanDetail,omitempty"`
+	ScanTries  int    `json:"-"`
+}
+
+// States of the virus check of an attached file (Media.Scan)
+const (
+	ScanPending  = "pending"  // waits for clamd; not downloadable yet
+	ScanInfected = "infected" // clamd found something; the file is gone
+	ScanFailed   = "failed"   // clamd could not check it (unreachable for too long, too large); the file is gone
+)
+
+const mediaColumns = `id, doc_id, owner_id, kind, mime, name, size, source_url, created_at, scan, scan_detail, scan_tries`
+
+func scanMedia(row interface{ Scan(...any) error }, m *Media) error {
+	return row.Scan(&m.ID, &m.DocID, &m.OwnerID, &m.Kind, &m.Mime, &m.Name, &m.Size, &m.SourceURL, &m.CreatedAt, &m.Scan, &m.ScanDetail, &m.ScanTries)
+}
+
+// MarkMediaPending puts an attached file into the virus check's queue (due at once).
+func (s *Store) MarkMediaPending(id string) error {
+	_, err := s.db.Exec(`UPDATE media SET scan = ?, scan_detail = '', scan_tries = 0, scan_next_at = '' WHERE id = ?`, ScanPending, id)
+	return err
+}
+
+// SetMediaScan stores the outcome of a check: "" (clean), ScanInfected or ScanFailed with its detail.
+func (s *Store) SetMediaScan(id, scan, detail string) error {
+	_, err := s.db.Exec(`UPDATE media SET scan = ?, scan_detail = ?, scan_next_at = '' WHERE id = ?`, scan, detail, id)
+	return err
+}
+
+// RetryMediaScan counts an attempt that did not reach clamd and sets when the next one is due.
+func (s *Store) RetryMediaScan(id string, next time.Time) error {
+	_, err := s.db.Exec(`UPDATE media SET scan_tries = scan_tries + 1, scan_next_at = ? WHERE id = ? AND scan = ?`,
+		next.UTC().Format(time.RFC3339), id, ScanPending)
+	return err
+}
+
+// DueMediaScans: attached files waiting for the virus check whose next attempt is due, oldest first.
+func (s *Store) DueMediaScans(now time.Time, limit int) ([]Media, error) {
+	return s.queryMedia(`SELECT `+mediaColumns+` FROM media WHERE scan = ? AND scan_next_at <= ? ORDER BY created_at LIMIT ?`,
+		ScanPending, now.UTC().Format(time.RFC3339), limit)
+}
+
+// NextMediaScanAt: when the next waiting check is due (zero when none waits).
+func (s *Store) NextMediaScanAt() time.Time {
+	var next sql.NullString
+	if err := s.db.QueryRow(`SELECT MIN(scan_next_at) FROM media WHERE scan = ?`, ScanPending).Scan(&next); err != nil || !next.Valid {
+		return time.Time{}
+	}
+	if next.String == "" {
+		return time.Unix(1, 0) // due now
+	}
+	t, _ := time.Parse(time.RFC3339, next.String)
+	return t
+}
+
+// CountPendingScans: attached files waiting for their virus check.
+func (s *Store) CountPendingScans() int {
+	var n int
+	_ = s.db.QueryRow(`SELECT COUNT(*) FROM media WHERE scan = ?`, ScanPending).Scan(&n)
+	return n
+}
+
+// ReleasePendingScans lets go of the waiting checks when no clamd is configured any more: the files
+// become downloadable as without a check. Returns how many.
+func (s *Store) ReleasePendingScans() (int64, error) {
+	res, err := s.db.Exec(`UPDATE media SET scan = '', scan_detail = '', scan_next_at = '' WHERE scan = ?`, ScanPending)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
 }
 
 var ErrMediaNotFound = errors.New("Datei nicht gefunden")
@@ -92,8 +165,7 @@ func (s *Store) createMediaWithID(id, docID, ownerID, kind, mime, name string, s
 
 func (s *Store) GetMedia(id string) (*Media, error) {
 	var m Media
-	err := s.db.QueryRow(`SELECT id, doc_id, owner_id, kind, mime, name, size, source_url, created_at FROM media WHERE id = ?`, id).
-		Scan(&m.ID, &m.DocID, &m.OwnerID, &m.Kind, &m.Mime, &m.Name, &m.Size, &m.SourceURL, &m.CreatedAt)
+	err := scanMedia(s.db.QueryRow(`SELECT `+mediaColumns+` FROM media WHERE id = ?`, id), &m)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrMediaNotFound
 	}
@@ -193,7 +265,7 @@ func (s *Store) queryMedia(q string, args ...any) ([]Media, error) {
 	var out []Media
 	for rows.Next() {
 		var m Media
-		if err := rows.Scan(&m.ID, &m.DocID, &m.OwnerID, &m.Kind, &m.Mime, &m.Name, &m.Size, &m.SourceURL, &m.CreatedAt); err != nil {
+		if err := scanMedia(rows, &m); err != nil {
 			return nil, err
 		}
 		out = append(out, m)

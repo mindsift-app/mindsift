@@ -221,6 +221,7 @@ The most important settings (all of them are in [`.env.example`](.env.example); 
 | `MEDIA_QUOTA_MB` | admin UI decides (`0`) | Media storage per person in MB, `0` = unlimited |
 | `MEDIA_MAX_AUDIO_MB` | admin UI decides (`7`) | Largest audio file in a note in MB, recorded or uploaded (a recording ends on its own before the limit); set, it locks the admin setting |
 | `MEDIA_AUDIO_UPLOADS` | admin UI decides (`true`) | `false` refuses audio files from the device; notes then only take recordings made in the app |
+| `CLAMAV_ADDRESS` | empty | Where clamd listens (`host:port` or `unix:/path`): attached files can only be downloaded once ClamAV found them clean; a file with a virus, or one clamd could not check within 30 minutes, is deleted. See the `clamav` block in `docker-compose.yml` |
 | `MEDIA_FILES`, `MEDIA_MAX_FILE_MB` | admin UI decides (`true`, `25`) | `false` refuses new file attachments in notes (logs, archives, documents); the size limit is in MB (1–10000). Set, each locks its admin setting |
 | `UPDATE_CHECK` | `true` | `false` stops the daily look for a new MindSift release (admins get a hint); no request goes out then |
 | `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` | empty | Outgoing proxy for OIDC, the update check, webhooks, push, link previews and image copies; MindSift still checks each target's addresses itself before handing it over, and needs DNS for that ([limits](Doku/security.md#nothing-reaches-into-your-network)) |

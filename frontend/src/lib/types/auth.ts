@@ -101,7 +101,7 @@ export interface AuthStatus {
   // Images in notes: new ones allowed at all, copies from other addresses, the largest one in MB
   images?: { enabled: boolean; external: boolean; limitMB: number };
   /** Files attached to notes: allowed at all, the largest one in MB */
-  files?: { enabled: boolean; limitMB: number };
+  files?: { enabled: boolean; limitMB: number; scan?: boolean };
 }
 
 export interface User {
