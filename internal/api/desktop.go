@@ -196,6 +196,6 @@ func (s *Server) handleDesktopSession(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "Token konnte nicht erstellt werden")
 		return
 	}
-	slog.Info("Desktop session started", "user_id", user.ID)
+	s.logSignedIn(r, user, signInDesktop)
 	writeJSON(w, http.StatusOK, map[string]any{"token": token, "user": user})
 }

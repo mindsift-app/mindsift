@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mindsift-app/mindsift/internal/auth"
 	"github.com/mindsift-app/mindsift/internal/domain"
 	"github.com/mindsift-app/mindsift/internal/storage"
 )
@@ -71,6 +72,15 @@ func TestAuditOwnPasswordAndSessions(t *testing.T) {
 	list, err := e.store.ListSessions(e.user.ID, "")
 	if err != nil || len(list) < 2 {
 		t.Fatalf("sessions: %v %v", list, err)
+	}
+	// Another session than the phone's, which goes on below (sessions made in the same second come in
+	// any order)
+	phoneClaims, err := auth.ValidateToken(e.srv.cfg.JWTSecret, phone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list[0].ID == phoneClaims.ID {
+		list[0], list[1] = list[1], list[0]
 	}
 	if rec, res := e.call("DELETE", "/api/v1/auth/sessions/"+list[0].ID, laptop, nil); rec.Code != http.StatusOK {
 		t.Fatalf("end session: %d %v", rec.Code, res)

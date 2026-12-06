@@ -246,17 +246,24 @@ func (s *Server) finishSecondStep(w http.ResponseWriter, r *http.Request, mfaTok
 	}
 	ch, ok := s.mfaChallenges.get(mfaToken, s.now())
 	if !ok {
+		s.logSignInFailed(r, signInPassword, signInExpired, nil, "")
 		expired()
 		return
 	}
 	user, err := s.store.GetUserByID(ch.userID)
 	if err != nil || user == nil || !user.IsActive || user.TokenVersion != ch.tokenVersion {
 		s.mfaChallenges.consume(mfaToken)
+		if user != nil && !user.IsActive {
+			s.logSignInFailed(r, signInPassword, s.inactiveReason(user), user, "")
+		} else {
+			s.logSignInFailed(r, signInPassword, signInExpired, user, "")
+		}
 		expired()
 		return
 	}
 	ip := clientIPFrom(r)
 	if wait := s.loginGuard.lockedFor(user.ID, ip); wait > 0 {
+		s.logSignInFailed(r, signInPassword, signInLocked, user, "", "wait", wait.Round(time.Second))
 		writeLoginLocked(w, wait)
 		return
 	}
@@ -264,7 +271,8 @@ func (s *Server) finishSecondStep(w http.ResponseWriter, r *http.Request, mfaTok
 	if !ok {
 		s.loginGuard.recordFailure(user.ID, ip)
 		s.mfaChallenges.failed(mfaToken)
-		slog.Warn("Sign-in failed: wrong second factor", "user_id", user.ID, "method", method, "remote_addr", r.RemoteAddr)
+		// Only reached after the right password: someone who knows it failed at the second factor
+		s.logSignInFailed(r, signInPassword, signInWrongSecondFactor, user, "", "second_factor", method, "password_correct", true)
 		if method == mfaMethodPasskey {
 			writeErrorCode(w, http.StatusUnauthorized, "mfa_invalid", "Der Passkey wurde nicht angenommen")
 		} else {
@@ -299,7 +307,7 @@ func (s *Server) finishSecondStep(w http.ResponseWriter, r *http.Request, mfaTok
 			out["trustedDeviceId"] = device.ID
 		}
 	}
-	slog.Info("Sign-in successful", "user_id", user.ID, "display_name", user.DisplayName, "role", user.Role, "second_factor", method, "remote_addr", r.RemoteAddr)
+	s.logSignedIn(r, user, signInPassword, "second_factor", method)
 	writeJSON(w, http.StatusOK, out)
 }
 

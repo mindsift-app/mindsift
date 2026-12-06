@@ -479,6 +479,7 @@ func (s *Server) handleOIDCStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if wait := s.loginGuard.throttle("oidc", clientIPFrom(r), limitOIDCPerIP); wait > 0 {
+		s.logSignInFailed(r, signInOIDC, signInRateLimited, nil, "", "wait", wait.Round(time.Second))
 		writeThrottled(w, wait)
 		return
 	}
@@ -652,7 +653,7 @@ func (s *Server) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	f, ok := s.oidc.takeFlow(q.Get("state"), s.now())
 	if !ok {
-		slog.Warn("OIDC sign-in: unknown or expired state", "remote_addr", r.RemoteAddr)
+		s.logSignInFailed(r, signInOIDC, signInExpired, nil, "")
 		s.oidcBack(w, r, "/", "oidc_error", "expired")
 		return
 	}
@@ -664,7 +665,11 @@ func (s *Server) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 		if len(e) > 64 {
 			e = e[:64]
 		}
-		slog.Info("OIDC sign-in ended at the provider", "error", e, "purpose", f.purpose, "remote_addr", r.RemoteAddr)
+		if f.purpose == oidcPurposeLogin {
+			s.logSignInFailed(r, signInOIDC, signInProviderRefused, nil, "", "error", logSafe(e))
+		} else {
+			slog.Info("OIDC sign-in ended at the provider", "error", logSafe(e), "purpose", f.purpose, "ip", clientIPFrom(r).ip)
+		}
 		s.oidcBack(w, r, f.returnTo, "oidc_error", code)
 		return
 	}
@@ -674,7 +679,11 @@ func (s *Server) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 		if errors.Is(err, errOIDCUnreachable) {
 			code = "unavailable"
 		}
-		slog.Warn("OIDC sign-in refused: the provider's answer did not pass the checks", "purpose", f.purpose, "error", err, "remote_addr", r.RemoteAddr)
+		if f.purpose == oidcPurposeLogin {
+			s.logSignInFailed(r, signInOIDC, signInProviderRefused, nil, "", "error", err)
+		} else {
+			slog.Warn("OIDC sign-in refused: the provider's answer did not pass the checks", "purpose", f.purpose, "error", err, "ip", clientIPFrom(r).ip)
+		}
 		s.oidcBack(w, r, f.returnTo, "oidc_error", code)
 		return
 	}
@@ -764,7 +773,9 @@ func (s *Server) oidcSignIn(r *http.Request, id *oidcIdentity) (*domain.User, st
 		// A new account rests on the identity alone (issuer and subject); an existing account with the same
 		// address is never taken over here, its owner links it in the settings
 		if !s.oidc.cfg.AutoCreate {
-			slog.Warn("OIDC sign-in refused: no account, and OIDC_AUTO_CREATE is off", "remote_addr", r.RemoteAddr)
+			// The name comes from the provider, not from the visitor: logged as it is (only made safe), the
+			// address only in part, as elsewhere
+			s.logSignInFailed(r, signInOIDC, signInNoAccount, nil, "", "oidc_user", logSafe(id.username), "oidc_email", loggedLogin(id.email))
 			return nil, "no_account"
 		}
 		if user, err = s.createOIDCAccount(r, id, address); err != nil {
@@ -780,7 +791,7 @@ func (s *Server) oidcSignIn(r *http.Request, id *oidcIdentity) (*domain.User, st
 		case s.store.IsPendingRegistration(user.ID):
 			code = "pending"
 		}
-		slog.Warn("Sign-in refused: user account is not active", "user_id", user.ID, "display_name", user.DisplayName, "reason", code, "via", "oidc", "remote_addr", r.RemoteAddr)
+		s.logSignInFailed(r, signInOIDC, s.inactiveReason(user), user, "")
 		return nil, code
 	}
 	s.syncOIDCAdmin(user, id)
@@ -904,6 +915,7 @@ func (s *Server) handleOIDCExchange(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if wait := s.loginGuard.throttle("oidc", clientIPFrom(r), limitOIDCPerIP); wait > 0 {
+		s.logSignInFailed(r, signInOIDC, signInRateLimited, nil, "", "wait", wait.Round(time.Second))
 		writeThrottled(w, wait)
 		return
 	}
@@ -912,7 +924,7 @@ func (s *Server) handleOIDCExchange(w http.ResponseWriter, r *http.Request) {
 	}
 	t, ok := s.oidc.takeTicket(req.Ticket, req.Bind, s.now())
 	if !ok {
-		slog.Warn("OIDC ticket refused: unknown, expired, used or of another browser", "remote_addr", r.RemoteAddr)
+		s.logSignInFailed(r, signInOIDC, signInExpired, nil, "", "detail", "ticket unknown, expired, used or of another browser")
 		expired()
 		return
 	}
@@ -922,10 +934,11 @@ func (s *Server) handleOIDCExchange(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if t.purpose == oidcPurposeLogin {
-		if !s.signInAllowed(w, r, user) {
+		if !s.signInAllowed(w, r, user, signInOIDC) {
 			return
 		}
 		if user.TokenVersion != t.tokenVersion {
+			s.logSignInFailed(r, signInOIDC, signInExpired, user, "", "detail", "sessions ended since the provider's answer")
 			expired()
 			return
 		}
@@ -935,7 +948,7 @@ func (s *Server) handleOIDCExchange(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusInternalServerError, "Token konnte nicht erstellt werden")
 			return
 		}
-		slog.Info("Sign-in successful", "user_id", user.ID, "display_name", user.DisplayName, "role", user.Role, "via", "oidc", "remote_addr", r.RemoteAddr)
+		s.logSignedIn(r, user, signInOIDC)
 		writeJSON(w, http.StatusOK, map[string]any{"token": token, "user": user})
 		return
 	}
@@ -943,7 +956,7 @@ func (s *Server) handleOIDCExchange(w http.ResponseWriter, r *http.Request) {
 	caller, key := s.authenticateToken(bearerToken(r))
 	claims, err := auth.ValidateToken(s.cfg.JWTSecret, bearerToken(r))
 	if caller == nil || key != nil || err != nil || caller.ID != t.userID || claims.ID != t.sessionID {
-		slog.Warn("OIDC confirmation refused: not the session that asked for it", "user_id", t.userID, "remote_addr", r.RemoteAddr)
+		slog.Warn("OIDC confirmation refused: not the session that asked for it", "user_id", t.userID, "ip", clientIPFrom(r).ip)
 		expired()
 		return
 	}

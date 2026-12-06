@@ -441,6 +441,7 @@ func (s *Server) handlePasskeyLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	ch, ok := s.passkeyChallenges.take(req.Token, ceremonyLogin, s.now())
 	if !ok {
+		s.logSignInFailed(r, signInPasskey, signInExpired, nil, "")
 		writeErrorCode(w, http.StatusUnauthorized, "passkey_expired", "Die Anmeldung mit dem Passkey ist abgelaufen. Bitte versuche es noch einmal.")
 		return
 	}
@@ -449,16 +450,20 @@ func (s *Server) handlePasskeyLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	parsed, err := protocol.ParseCredentialRequestResponseBytes(req.Credential)
 	if err != nil {
+		s.logSignInFailed(r, signInPasskey, signInPasskeyRefused, nil, "")
 		refused()
 		return
 	}
 	// Failures count for the passkey's account; unknown passkeys all under one name, as unknown logins do
 	ip := clientIPFrom(r)
 	account := "passkey:unknown"
+	var keyOwner *domain.User // for the log line
 	if key, err := s.store.PasskeyByCredentialID(parsed.RawID); err == nil {
 		account = key.UserID
+		keyOwner, _ = s.store.GetUserByID(key.UserID)
 	}
 	if wait := s.loginGuard.lockedFor(account, ip); wait > 0 {
+		s.logSignInFailed(r, signInPasskey, signInLocked, keyOwner, "", "wait", wait.Round(time.Second))
 		writeLoginLocked(w, wait)
 		return
 	}
@@ -479,17 +484,21 @@ func (s *Server) handlePasskeyLogin(w http.ResponseWriter, r *http.Request) {
 	}, ch.session, parsed)
 	if err != nil || !s.recordPasskeyUse(owner, cred) {
 		s.loginGuard.recordFailure(account, ip)
-		slog.Warn("Sign-in failed: passkey refused", "account", account, "remote_addr", r.RemoteAddr, "error", err)
+		reason := signInPasskeyRefused
+		if keyOwner == nil {
+			reason = signInUnknownAccount // a passkey this server does not know
+		}
+		s.logSignInFailed(r, signInPasskey, reason, keyOwner, "", "error", err)
 		refused()
 		return
 	}
 	user := owner.user
 	s.loginGuard.recordSuccess(user.ID, ip)
-	if !s.signInAllowed(w, r, user) {
+	if !s.signInAllowed(w, r, user, signInPasskey) {
 		return
 	}
 	if !s.passwordLoginFor(user) {
-		slog.Warn("Sign-in refused: passkey sign-in is off for everybody but administrators", "user_id", user.ID, "remote_addr", r.RemoteAddr)
+		s.logSignInFailed(r, signInPasskey, signInPasswordLoginOff, user, "")
 		s.writePasswordLoginOff(w)
 		return
 	}
@@ -499,7 +508,7 @@ func (s *Server) handlePasskeyLogin(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "Token konnte nicht erstellt werden")
 		return
 	}
-	slog.Info("Sign-in successful", "user_id", user.ID, "display_name", user.DisplayName, "role", user.Role, "method", mfaMethodPasskey, "remote_addr", r.RemoteAddr)
+	s.logSignedIn(r, user, signInPasskey)
 	writeJSON(w, http.StatusOK, map[string]any{"token": token, "user": user})
 }
 
