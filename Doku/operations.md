@@ -128,6 +128,29 @@ scrape_configs:
 
 How the exporter is built: [architecture.md](architecture.md#monitoring).
 
+## Sign-ins in the log
+
+Every sign-in writes one line to the server log (stdout), with fixed texts and keys for tools like fail2ban or CrowdSec:
+
+```text
+level=INFO msg="Signed in" ip=198.51.100.30 method=password user=anna user_id=usr_…
+level=WARN msg="Sign-in failed" ip=203.0.113.20 reason=wrong_password method=password login=anna user_id=usr_…
+```
+
+- `ip` is the client address, behind a reverse proxy as `TRUSTED_PROXIES` allows ([reverse-proxy.md](reverse-proxy.md)); it always comes right after the message.
+- `method`: `password` (also with a second factor, then `second_factor=totp|recovery|passkey`), `passkey`, `oidc`, `desktop`, `setup`, `registration`. An administrator's password sign-in while `OIDC_PASSWORD_LOGIN=false` adds `emergency_access=true`.
+- `reason` of a failed sign-in: `unknown_account`, `wrong_password`, `wrong_second_factor`, `passkey_refused`, `locked` (too many failed attempts), `rate_limited`, `expired` (second step, passkey challenge or provider round trip unknown or too old), `account_disabled`, `account_unverified`, `account_pending`, `password_login_off`, `provider_refused` (cancelled or failed at the OIDC provider), `no_account` (OIDC without an account and `OIDC_AUTO_CREATE` off).
+- `login` is the account's username when the attempt named an existing account. A name that matches no account is shortened (`an***`, `an***@example.com`), because it may be a password typed into the wrong field. Passwords, codes and tokens are never logged; control characters in names become `?`, names are cut at 100 characters.
+
+A fail2ban filter for the text log (`LOG_FORMAT=text`, the default), reading the container's log (e.g. `journalctl` or `docker logs` written to a file):
+
+```ini
+[Definition]
+failregex = msg="Sign-in failed" ip=<HOST>
+```
+
+With `LOG_FORMAT=json` the same fields are JSON keys (`"msg":"Sign-in failed","ip":"…"`). The audit log (Administration → Log) is separate and stays in the database.
+
 ## File permissions
 
 Everything in `data/` is readable by MindSift only (files 0600, folders 0700). The container tightens files from older versions once on its first start; without the container, run `chmod -R go-rwx data`.

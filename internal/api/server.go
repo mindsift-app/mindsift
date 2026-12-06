@@ -70,6 +70,8 @@ type Server struct {
 	oidc *oidcService
 	// update: the daily look for a new MindSift release (update.go)
 	update *updateChecker
+	// signInLog: where the sign-in lines go (signin_log.go); nil is slog.Default(), tests catch them here
+	signInLog *slog.Logger
 	// now: the time codes of authenticator apps and trusted devices are checked against (tests set it)
 	now func() time.Time
 

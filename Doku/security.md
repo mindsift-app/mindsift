@@ -45,7 +45,7 @@ Request bodies capped per endpoint, realtime connections capped per account. Imp
 
 ### Quiet logs and errors
 
-Tokens of public links and typed sign-in names stay out of the log; unexpected errors tell clients and AI agents nothing about the database or files.
+Tokens of public links, passwords and codes stay out of the log; a typed sign-in name that matches no account is logged only shortened (it may be a password typed into the wrong field). Every sign-in and failed sign-in is one log line with the client address and the reason, for fail2ban or CrowdSec ([operations.md](operations.md#sign-ins-in-the-log)). Unexpected errors tell clients and AI agents nothing about the database or files.
 
 ### Supply chain
 
