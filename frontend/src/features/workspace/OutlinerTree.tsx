@@ -7,7 +7,7 @@ import { OutlinerActionsContext, type OutlinerActions } from './OutlinerActionsC
 import { mapRenderedOffsetToRaw, rawOffsetAtPoint } from '../../lib/caret';
 import { parsePastedLines } from '../../lib/pasteOutline';
 import { blocksToClipboard, putOnClipboard, rememberCopied, type OutlineClipboard } from '../../lib/outlineMarkdown';
-import { branchEnd, dropLevelRange, OutlineRow, outlineRows, sameOutlineShape, type BranchDrop } from '../../lib/outlineList';
+import { branchEnd, dropLevelRange, OutlineRow, outlineRows, sameOutlineShape, shiftRangeLevels, type BranchDrop } from '../../lib/outlineList';
 import { useLatestCallback } from '../../lib/useLatestCallback';
 import { flushSync } from 'react-dom';
 import { MobileOutlineBar, isTouchOnly } from './MobileOutlineBar';
@@ -43,6 +43,9 @@ export interface TemplateSource {
 const REPLACEABLE_EMPTY = ['text', 'bullet', 'todo', 'numbered', 'h1', 'h2', 'h3', 'callout', 'warning', 'error'];
 // Indent per level when the CSS variable cannot be read (dropLevelAt)
 const DEFAULT_INDENT = 22;
+// Auto-scroll while a bullet is dragged: the zone at the note's top and bottom edge (px) and the top speed (px per frame)
+const DRAG_SCROLL_ZONE = 90;
+const DRAG_SCROLL_MAX_SPEED = 18;
 // Where dragged image files go when not onto a bullet: the end of the note (fileDropAt)
 const FILE_DROP_END = '\u0000end';
 // Bullets with a text field the cursor can go to
@@ -1067,6 +1070,42 @@ export const OutlinerTree = forwardRef<OutlinerTreeHandle, OutlinerTreeProps>(({
     return () => window.removeEventListener('dragend', clearDrag);
   }, [clearDrag]);
 
+  // While a bullet is dragged the note scrolls by itself near its top or bottom edge: the browser's own
+  // scrolling only starts in a thin strip right at the edge, which is hard to hit. The zone is wider, the
+  // closer to the edge the faster, and past the edge (over the tab bar above the note) it keeps scrolling.
+  const dragging = draggedIndex !== null;
+  useEffect(() => {
+    if (!dragging) return;
+    const root = treeRootRef.current;
+    const scroller = root?.closest<HTMLElement>('[data-outline-scroll]');
+    if (!scroller) return;
+    let point: { x: number; y: number; at: number } | null = null;
+    let frame = 0;
+    const onOver = (e: DragEvent) => {
+      point = { x: e.clientX, y: e.clientY, at: performance.now() };
+    };
+    const tick = () => {
+      frame = requestAnimationFrame(tick);
+      // dragover keeps coming while the pointer rests; none for a moment means it left the window
+      if (!point || performance.now() - point.at > 250) return;
+      const rect = scroller.getBoundingClientRect();
+      if (point.x < rect.left || point.x > rect.right) return;
+      const zone = Math.min(DRAG_SCROLL_ZONE, rect.height / 4);
+      const top = Math.max(rect.top, 0);
+      const bottom = Math.min(rect.bottom, window.innerHeight);
+      const depth = point.y < top + zone ? point.y - (top + zone) : point.y > bottom - zone ? point.y - (bottom - zone) : 0;
+      if (depth === 0) return;
+      const speed = Math.min(1, Math.abs(depth) / zone) * DRAG_SCROLL_MAX_SPEED;
+      scroller.scrollBy({ top: Math.sign(depth) * Math.max(2, speed), behavior: 'instant' });
+    };
+    window.addEventListener('dragover', onOver, true);
+    frame = requestAnimationFrame(tick);
+    return () => {
+      window.removeEventListener('dragover', onOver, true);
+      cancelAnimationFrame(frame);
+    };
+  }, [dragging]);
+
   // --- Selection over several bullets ---
   // Each bullet is a text field of its own, so the browser cannot select across them. Dragging from one
   // bullet into another is tracked here instead: start (anchor) and end (focus) as bullet + position in
@@ -1338,9 +1377,27 @@ export const OutlinerTree = forwardRef<OutlinerTreeHandle, OutlinerTreeProps>(({
     return true;
   };
 
+  // Tab / Shift+Tab: every selected bullet one level deeper or up, with its children (one edit); the
+  // selection stays, so Tab again moves them on
+  const indentRangeSel = (sel: RangeSel, delta: 1 | -1) => {
+    const r = resolveRangeSel(sel);
+    if (!r || !canEdit) return;
+    const changed = shiftRangeLevels(blocks, r.fIdx, r.lIdx, delta, levelOffset || 0);
+    if (!changed) return;
+    const holder = changed.map((b) => lockHolder(b.id)).find(Boolean);
+    if (holder) {
+      onLockedAction?.(holder);
+      return;
+    }
+    if (onUpdateBlocks) onUpdateBlocks(changed);
+    else changed.forEach((b) => onUpdateBlock(b, true));
+  };
+
   // Keys while a selection over several bullets exists
   const deleteRangeSelRef = useRef(deleteRangeSel);
   deleteRangeSelRef.current = deleteRangeSel;
+  const indentRangeSelRef = useRef(indentRangeSel);
+  indentRangeSelRef.current = indentRangeSel;
   const selectedTextRef = useRef(selectedText);
   selectedTextRef.current = selectedText;
   useEffect(() => {
@@ -1362,6 +1419,11 @@ export const OutlinerTree = forwardRef<OutlinerTreeHandle, OutlinerTreeProps>(({
       if (e.key === 'Backspace' || e.key === 'Delete') {
         stop();
         deleteRangeSelRef.current(sel);
+        return;
+      }
+      if (e.key === 'Tab' && !mod && !e.altKey) {
+        stop();
+        indentRangeSelRef.current(sel, e.shiftKey ? -1 : 1);
         return;
       }
       if (!mod && !e.altKey && e.key.length === 1) {

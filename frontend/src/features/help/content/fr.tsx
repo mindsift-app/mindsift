@@ -862,7 +862,7 @@ const fr: HelpContent = {
     { key: 'Ctrl + clic sur ▸ / ▾', scope: 'Outliner Workspace', desc: 'Déplier ou replier une puce avec toutes ses sous-puces' },
     { key: 'Ctrl + Z / Cmd + Z', scope: 'Outliner Workspace', desc: 'Annuler la dernière action dans la note' },
     { key: 'Ctrl + Y / Ctrl + Maj + Z', scope: 'Outliner Workspace', desc: 'Rétablir une action annulée' },
-    { key: 'Glisser la souris sur plusieurs puces', scope: 'Outliner Workspace', desc: 'Sélectionner le texte sur plusieurs puces ; Suppr/Retour arrière le supprime, taper le remplace, Ctrl + C copie en Markdown (indentation, tâches, titres)' },
+    { key: 'Glisser la souris sur plusieurs puces', scope: 'Outliner Workspace', desc: 'Sélectionner le texte sur plusieurs puces ; Suppr/Retour arrière le supprime, taper le remplace, Ctrl + C copie en Markdown (indentation, tâches, titres), Tab / Maj + Tab indente ou désindente toutes les puces sélectionnées avec leurs sous-puces' },
     { key: 'Ctrl + A deux fois', scope: 'Outliner Workspace', desc: 'Sélectionne d\'abord la puce, puis toute la note ; Ctrl + C la copie en Markdown, coller recrée les mêmes puces' },
     { key: 'Ctrl + Z / Cmd + Z', scope: 'Tâches', desc: 'Annuler la suppression, le déplacement ou la validation' },
     { key: '/', scope: 'Outliner Workspace', desc: 'Ouvrir le menu slash (/todo, /link, /h1, /code, ...)' },

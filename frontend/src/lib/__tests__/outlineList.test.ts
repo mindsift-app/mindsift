@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { branchEnd, canDropBefore, dropLevelRange, insertBelow, listLabel, moveBranch, moveSibling, numberedLabels, outlineRows, sameOutlineShape, unitStart } from '../outlineList';
+import { branchEnd, canDropBefore, dropLevelRange, insertBelow, listLabel, moveBranch, moveSibling, numberedLabels, outlineRows, sameOutlineShape, shiftRangeLevels, unitStart } from '../outlineList';
 import type { DocumentBlock } from '../types';
 
 const blk = (id: string, level: number, type: DocumentBlock['type'] = 'numbered'): DocumentBlock => ({
@@ -315,5 +315,33 @@ describe('outline rows', () => {
     expect(sameOutlineShape(blocks, [blocks[0], { ...blocks[1], collapsed: true }])).toBe(false);
     expect(sameOutlineShape(blocks, [blocks[0], { ...blocks[1], id: 'c' }])).toBe(false);
     expect(sameOutlineShape(blocks, [blocks[0]])).toBe(false);
+  });
+});
+
+describe('shiftRangeLevels', () => {
+  const lv = (r: DocumentBlock[] | null) => r && r.map((b) => `${b.id}:${b.level}`);
+
+  it('indents the selected bullets with their children under the bullet above', () => {
+    const blocks = [blk('h', 0), blk('a', 0), blk('a1', 1), blk('b', 0), blk('c', 0)];
+    expect(lv(shiftRangeLevels(blocks, 1, 3, 1))).toEqual(['a:1', 'a1:2', 'b:1']);
+  });
+
+  it('takes the children of the last selected bullet along', () => {
+    const blocks = [blk('h', 0), blk('a', 0), blk('b', 0), blk('b1', 1), blk('c', 0)];
+    expect(lv(shiftRangeLevels(blocks, 1, 2, 1))).toEqual(['a:1', 'b:1', 'b1:2']);
+  });
+
+  it('does not indent when the first bullet cannot become a child', () => {
+    const blocks = [blk('a', 0), blk('b', 0)];
+    expect(shiftRangeLevels(blocks, 0, 1, 1)).toBeNull();
+    const deeper = [blk('h', 0), blk('a', 1), blk('b', 1)];
+    expect(shiftRangeLevels(deeper, 1, 2, 1)).toBeNull();
+  });
+
+  it('outdents only when no selected bullet is on the top level', () => {
+    const blocks = [blk('h', 0), blk('a', 1), blk('a1', 2), blk('b', 1)];
+    expect(lv(shiftRangeLevels(blocks, 1, 3, -1))).toEqual(['a:0', 'a1:1', 'b:0']);
+    expect(shiftRangeLevels(blocks, 0, 1, -1)).toBeNull();
+    expect(shiftRangeLevels(blocks, 1, 3, -1, 1)).toBeNull();
   });
 });

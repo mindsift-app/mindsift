@@ -957,7 +957,7 @@ const es: HelpContent = {
     { key: 'Ctrl + clic en ▸ / ▾', scope: 'Outliner del Workspace', desc: 'Desplegar o plegar una viñeta junto con todas sus subviñetas' },
     { key: 'Ctrl + Z / Cmd + Z', scope: 'Outliner del Workspace', desc: 'Deshacer la última acción en notas' },
     { key: 'Ctrl + Y / Ctrl + Shift + Z', scope: 'Outliner del Workspace', desc: 'Rehacer una acción deshecha' },
-    { key: 'Arrastrar el ratón sobre varios puntos', scope: 'Outliner del Workspace', desc: 'Seleccionar texto a través de varios puntos; Supr/Retroceso lo elimina, escribir lo reemplaza, Ctrl + C lo copia como Markdown (sangrías, tareas, encabezados)' },
+    { key: 'Arrastrar el ratón sobre varios puntos', scope: 'Outliner del Workspace', desc: 'Seleccionar texto a través de varios puntos; Supr/Retroceso lo elimina, escribir lo reemplaza, Ctrl + C lo copia como Markdown (sangrías, tareas, encabezados), Tab / Mayús + Tab sangra o quita la sangría de todos los puntos seleccionados con sus subpuntos' },
     { key: 'Ctrl + A dos veces', scope: 'Outliner del Workspace', desc: 'La primera vez selecciona el punto, la segunda la nota entera; Ctrl + C lo copia como Markdown, pegar recrea los mismos puntos' },
     { key: 'Ctrl + Z / Cmd + Z', scope: 'Tareas', desc: 'Deshacer eliminación, movimiento o marcado de completada' },
     { key: '/', scope: 'Outliner del Workspace', desc: 'Abrir el menú de barra inclinada (/todo, /link, /h1, /code, ...)' },
