@@ -861,7 +861,7 @@ const en: HelpContent = {
     { key: 'Ctrl + click on ▸ / ▾', scope: 'Workspace outliner', desc: 'Expand or collapse a bullet together with all its sub-bullets' },
     { key: 'Ctrl + Z / Cmd + Z', scope: 'Workspace outliner', desc: 'Undo the last note action' },
     { key: 'Ctrl + Y / Ctrl + Shift + Z', scope: 'Workspace outliner', desc: 'Redo an undone action' },
-    { key: 'Drag the mouse over several bullets', scope: 'Workspace outliner', desc: 'Select text across several bullets; Del/Backspace deletes it, typing replaces it, Ctrl + C copies it as Markdown (indentation, to-dos, headings)' },
+    { key: 'Drag the mouse over several bullets', scope: 'Workspace outliner', desc: 'Select text across several bullets; Del/Backspace deletes it, typing replaces it, Ctrl + C copies it as Markdown (indentation, to-dos, headings), Tab / Shift + Tab indents or outdents all selected bullets with their children' },
     { key: 'Ctrl + A twice', scope: 'Workspace outliner', desc: 'First selects the bullet, the second time the whole note; Ctrl + C copies it as Markdown, pasting creates the same bullets again' },
     { key: 'Ctrl + Z / Cmd + Z', scope: 'Tasks', desc: 'Undo deleting, moving or checking off' },
     { key: '/', scope: 'Workspace outliner', desc: 'Open the slash menu (/todo, /link, /h1, /code, ...)' },

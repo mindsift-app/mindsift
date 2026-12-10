@@ -861,7 +861,7 @@ const it: HelpContent = {
     { key: 'Ctrl + clic su ▸ / ▾', scope: 'Workspace outliner', desc: 'Espandi o comprimi un punto insieme a tutti i suoi sottopunti' },
     { key: 'Ctrl + Z / Cmd + Z', scope: 'Workspace outliner', desc: 'Annulla l\'ultima azione nella nota' },
     { key: 'Ctrl + Y / Ctrl + Shift + Z', scope: 'Workspace outliner', desc: 'Ripeti un\'azione annullata' },
-    { key: 'Trascina il mouse su più punti', scope: 'Workspace outliner', desc: 'Seleziona testo attraverso più punti; Canc/Backspace lo elimina, digitando lo sostituisce, Ctrl + C copia in Markdown (rientri, to-do, intestazioni)' },
+    { key: 'Trascina il mouse su più punti', scope: 'Workspace outliner', desc: 'Seleziona testo attraverso più punti; Canc/Backspace lo elimina, digitando lo sostituisce, Ctrl + C copia in Markdown (rientri, to-do, intestazioni), Tab / Maiusc + Tab aumenta o riduce il rientro di tutti i punti selezionati con i loro sottopunti' },
     { key: 'Ctrl + A due volte', scope: 'Workspace outliner', desc: 'La prima volta seleziona il punto, la seconda l\'intera nota; Ctrl + C copia in Markdown, incollando si ricreano gli stessi punti' },
     { key: 'Ctrl + Z / Cmd + Z', scope: 'Attività', desc: 'Annulla eliminazione, spostamento o completamento' },
     { key: '/', scope: 'Workspace outliner', desc: 'Apri il menu dei comandi slash (/todo, /link, /h1, /code, ...)' },

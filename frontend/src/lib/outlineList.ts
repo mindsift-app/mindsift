@@ -202,6 +202,23 @@ export function moveSibling<T extends Outlined>(blocks: T[], blockId: string, di
   return [...blocks.slice(0, idx), ...blocks.slice(end, nextEnd), ...blocks.slice(idx, end), ...blocks.slice(nextEnd)];
 }
 
+// Tab / Shift+Tab on a selection over several bullets (first..last, indexes in blocks): every selected bullet
+// moves one level deeper (+1) or up (-1) together with its children, so the shape among them stays. Deeper
+// only when the first one can become a child of the bullet above it, up only when none is on the top level
+// (minLevel). Returns the changed bullets, or null when nothing moves.
+export function shiftRangeLevels<T extends Outlined>(blocks: T[], first: number, last: number, delta: 1 | -1, minLevel = 0): T[] | null {
+  if (first < 0 || last < first || last >= blocks.length) return null;
+  let end = last + 1;
+  for (let i = first; i <= last; i++) end = Math.max(end, branchEnd(blocks, i));
+  const range = blocks.slice(first, end);
+  if (delta === 1) {
+    if (first === 0 || lvlOf(blocks[first]) > lvlOf(blocks[first - 1])) return null;
+  } else if (range.some((b) => lvlOf(b) <= minLevel)) {
+    return null;
+  }
+  return range.map((b) => ({ ...b, level: lvlOf(b) + delta }));
+}
+
 /** Where a dragged bullet goes: in front of a bullet, or right after one (below the last bullet shown). */
 export type BranchDrop = { beforeId: string } | { afterId: string };
 

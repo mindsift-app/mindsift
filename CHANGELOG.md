@@ -8,6 +8,12 @@ Versions without a git tag were development states and were never published as a
 
 ## [Unreleased]
 
+### Added
+- Indent several bullets at once: select text across bullets with the mouse and press Tab (Shift+Tab to outdent); all selected bullets move one level with their children, so you can add a heading afterwards and put the bullets below under it.
+
+### Fixed
+- Dragging a bullet scrolls the note reliably: it starts scrolling well before the top or bottom edge, faster the closer you get, and keeps scrolling when the pointer goes past the edge.
+
 ## [0.102.0] - 2026-12-06
 
 ### Added
