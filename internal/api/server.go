@@ -683,6 +683,11 @@ func (s *Server) Router() http.Handler {
 				w.Header().Set("Pragma", "no-cache")
 				w.Header().Set("Expires", "0")
 			}
+			// The build's files carry a hash of their content in the name (Vite): a changed file gets a new
+			// name, so the browser may keep each one for good instead of only the service worker
+			if strings.HasPrefix(path, "assets/") {
+				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			}
 			if path == "manifest.json" {
 				if data, err := fs.ReadFile(s.staticFS, path); err == nil {
 					lang := s.requestLanguage(req)
