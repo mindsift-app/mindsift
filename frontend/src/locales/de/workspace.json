@@ -430,7 +430,10 @@
     "pasteTooMany": "Höchstens {{max}} Bilder auf einmal, die übrigen wurden nicht eingefügt.",
     "dropOnlyImages": "Nur Bilder lassen sich hineinziehen.",
     "transcribeDismiss": "Fehler ausblenden",
-    "previewWindow": "Zeilen {{from}}–{{to}} – die ganze Datei gibt es als Download."
+    "previewWindow": "Zeilen {{from}}–{{to}} – die ganze Datei gibt es als Download.",
+    "previewEarlier": "Frühere Zeilen laden",
+    "previewLater": "Weitere Zeilen laden",
+    "previewLoading": "Lädt …"
   },
   "journal": {
     "opening": "{{date}} wird geöffnet…",

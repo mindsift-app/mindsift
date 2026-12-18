@@ -433,7 +433,10 @@
     "pasteTooMany": "At most {{max}} images at once, the others were not pasted.",
     "dropOnlyImages": "Only images can be dragged in.",
     "transcribeDismiss": "Dismiss error",
-    "previewWindow": "Lines {{from}}–{{to}} – download the whole file."
+    "previewWindow": "Lines {{from}}–{{to}} – download the whole file.",
+    "previewEarlier": "Load earlier lines",
+    "previewLater": "Load more lines",
+    "previewLoading": "Loading …"
   },
   "journal": {
     "opening": "Opening {{date}}…",
