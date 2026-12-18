@@ -9,6 +9,7 @@ Versions without a git tag were development states and were never published as a
 ## [Unreleased]
 
 ### Added
+- `/hr` inserts a divider, like `/divider`.
 - Indent several bullets at once: select text across bullets with the mouse and press Tab (Shift+Tab to outdent); all selected bullets move one level with their children, so you can add a heading afterwards and put the bullets below under it.
 
 ### Fixed
