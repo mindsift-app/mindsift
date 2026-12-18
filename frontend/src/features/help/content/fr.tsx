@@ -182,7 +182,7 @@ const fr: HelpContent = {
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">📎</span>
-                <span>/file ou /fichier (joindre un fichier : log, ZIP, PDF … – ou glissez-le simplement dans la note ; un clic le télécharge)</span>
+                <span>/file ou /fichier (joindre un fichier : log, ZIP, PDF … – ou glissez-le simplement dans la note ; un clic le télécharge ; pour un PDF, la vignette montre la première page, un clic dessus l’ouvre en grand pour le feuilleter et zoomer)</span>
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🗣️</span>

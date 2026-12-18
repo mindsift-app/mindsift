@@ -11,8 +11,15 @@ const appVersion = process.env.APP_VERSION || `v${pkg.version}-dev`;
 // Every build gets its own ID; open pages compare it with version.json and reload themselves when it differs (lib/useUpdateCheck)
 const appBuild = `${Date.now()}`;
 
+// pdf.js and its worker (lib/pdf.ts, about 1.7 MB): loaded only when a note shows a PDF, so not precached
+// with every release; the service worker keeps them once they were used
+function onlyPdfJs(file: { type: string; fileName: string; moduleIds?: string[] }): boolean {
+  if (file.type === 'chunk') return (file.moduleIds ?? []).length > 0 && file.moduleIds!.every((id) => id.replace(/\\/g, '/').includes('/node_modules/pdfjs-dist/'));
+  return /^assets\/pdf\.worker\.min-[\w-]+\.mjs$/.test(file.fileName);
+}
+
 // Writes the files of the build under /assets/ into the service worker (PRECACHE in public/sw.js), which
-// loads them all when it installs, so the app starts offline after the first visit
+// loads them all when it installs, so the app starts offline after the first visit (pdf.js aside)
 function precacheList(): Plugin {
   let outDir = 'dist';
   let files: string[] = [];
@@ -23,8 +30,9 @@ function precacheList(): Plugin {
       outDir = resolve(config.root, config.build.outDir);
     },
     generateBundle(_options, bundle) {
-      files = Object.keys(bundle)
-        .filter((name) => name.startsWith('assets/'))
+      files = Object.entries(bundle)
+        .filter(([name, file]) => name.startsWith('assets/') && !onlyPdfJs(file))
+        .map(([name]) => name)
         .sort()
         .map((name) => `/${name}`);
     },

@@ -231,7 +231,7 @@ const de: HelpContent = {
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">📎</span>
-                <span>/file oder /datei (Datei anhängen: Log, ZIP, PDF … – oder einfach in die Notiz ziehen; ein Klick lädt sie herunter)</span>
+                <span>/file oder /datei (Datei anhängen: Log, ZIP, PDF … – oder einfach in die Notiz ziehen; ein Klick lädt sie herunter; bei einem PDF zeigt die Kachel die erste Seite, ein Klick darauf öffnet es groß zum Blättern und Zoomen)</span>
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🗣️</span>

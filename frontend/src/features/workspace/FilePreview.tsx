@@ -55,6 +55,8 @@ export interface FilePreviewState {
   preview: AttachmentPreview | null;
   html: string | null;
   toggle: () => void;
+  /** The file is a PDF: its first page shows instead of lines (PdfPreview.tsx), size in bytes */
+  pdf: { size: number } | null;
 }
 
 // Lines of an attached text file (FileBlock.tsx shows them under its header): three lines folded (from
@@ -109,7 +111,8 @@ export function useFilePreview(mediaId: string | undefined, name: string, enable
       .finally(() => setLoading(false));
   };
 
-  return { shown: enabled && Boolean(preview?.text && preview.lines?.length), open, loading, preview, html, toggle };
+  const pdf = enabled && preview?.pdf ? { size: preview.size ?? 0 } : null;
+  return { shown: enabled && Boolean(preview?.text && preview.lines?.length), open, loading, preview, html, toggle, pdf };
 }
 
 export interface FilePreviewBodyProps {

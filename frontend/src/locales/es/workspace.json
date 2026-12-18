@@ -706,5 +706,18 @@
     "blank": "Nota vacía",
     "field": "Plantilla",
     "loadFailed": "No se pudo cargar la plantilla."
+  },
+  "pdf": {
+    "open": "Ver en grande",
+    "load": "Cargar vista previa del PDF ({{size}})",
+    "pages_one": "{{count}} página",
+    "pages_other": "{{count}} páginas",
+    "page": "Página {{page}} de {{count}}",
+    "zoomIn": "Ampliar (+)",
+    "zoomOut": "Reducir (−)",
+    "fitWidth": "Ajustar al ancho",
+    "password": "Protegido con contraseña: sin vista previa, solo la descarga.",
+    "broken": "No se puede mostrar una vista previa, el archivo solo se puede descargar.",
+    "unavailable": "PDF no disponible (sin conexión o eliminado)"
   }
 }

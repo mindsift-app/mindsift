@@ -706,5 +706,18 @@
     "blank": "Empty note",
     "field": "Template",
     "loadFailed": "The template could not be loaded."
+  },
+  "pdf": {
+    "open": "View large",
+    "load": "Load PDF preview ({{size}})",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "page": "Page {{page}} of {{count}}",
+    "zoomIn": "Zoom in (+)",
+    "zoomOut": "Zoom out (−)",
+    "fitWidth": "Fit to width",
+    "password": "Protected by a password: no preview, only the download.",
+    "broken": "No preview possible, the file can only be downloaded.",
+    "unavailable": "PDF not available (offline or deleted)"
   }
 }
