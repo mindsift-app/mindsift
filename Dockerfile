@@ -11,6 +11,8 @@
 FROM --platform=$BUILDPLATFORM node:26.13.1-alpine AS frontend-builder
 WORKDIR /app/frontend
 COPY frontend/package*.json ./
+# Local packages package.json links (an empty stand-in for pdf.js's canvas for Node, see stubs/)
+COPY frontend/stubs/ ./stubs/
 # npm ci installs exactly what package-lock.json lists and stops when it does not match package.json
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY frontend/ ./
