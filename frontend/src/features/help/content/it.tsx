@@ -176,7 +176,7 @@ const it: HelpContent = {
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">📎</span>
-                <span>/file o /allegato (allega un file: log, ZIP, PDF … – oppure trascinalo nella nota; un clic lo scarica)</span>
+                <span>/file o /allegato (allega un file: log, ZIP, PDF … – oppure trascinalo nella nota; un clic lo scarica; per un PDF il riquadro mostra la prima pagina, un clic su di essa lo apre in grande per sfogliarlo e ingrandirlo)</span>
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🗣️</span>

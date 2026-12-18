@@ -230,7 +230,7 @@ const es: HelpContent = {
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">📎</span>
-                <span>/file o /archivo (adjuntar un archivo: log, ZIP, PDF … – o simplemente arrástralo a la nota; un clic lo descarga)</span>
+                <span>/file o /archivo (adjuntar un archivo: log, ZIP, PDF … – o simplemente arrástralo a la nota; un clic lo descarga; en un PDF la tarjeta muestra la primera página, un clic en ella lo abre en grande para hojearlo y hacer zoom)</span>
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🗣️</span>

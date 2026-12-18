@@ -705,5 +705,18 @@
     "blank": "Leere Notiz",
     "field": "Vorlage",
     "loadFailed": "Die Vorlage konnte nicht geladen werden."
+  },
+  "pdf": {
+    "open": "Groß ansehen",
+    "load": "PDF-Vorschau laden ({{size}})",
+    "pages_one": "{{count}} Seite",
+    "pages_other": "{{count}} Seiten",
+    "page": "Seite {{page}} von {{count}}",
+    "zoomIn": "Vergrößern (+)",
+    "zoomOut": "Verkleinern (−)",
+    "fitWidth": "An die Breite anpassen",
+    "password": "Mit Passwort geschützt: keine Vorschau, nur der Download.",
+    "broken": "Keine Vorschau möglich, die Datei lässt sich nur herunterladen.",
+    "unavailable": "PDF nicht verfügbar (offline oder gelöscht)"
   }
 }

@@ -148,15 +148,28 @@ export function uploadAttachment(docId: string, file: Blob, filename: string): P
 /** Saves an attached file under `name`: loaded with the login (or a shared note's own access) and handed
  *  to the browser as a download. Not kept in the page's cache, attachments can be large. */
 export async function downloadAttachment(id: string, name: string): Promise<void> {
+  const res = await fetchAttachment(id, 'no-store');
+  saveBlob(await res.blob(), name || 'datei');
+}
+
+/** The bytes of an attached file, loaded like its download (same access, same virus check), for the PDF
+ *  preview. The browser's cache may keep the file (it never changes under its id), so opening the large
+ *  view after the tile's first page does not load it twice. */
+export async function attachmentBytes(id: string): Promise<ArrayBuffer> {
+  const res = await fetchAttachment(id, 'default');
+  return res.arrayBuffer();
+}
+
+async function fetchAttachment(id: string, cache: RequestCache): Promise<Response> {
   const pub = publicMediaRequest(id);
   const path = pub ? pub.path : `/api/v1/media/${encodeURIComponent(id)}`;
-  const res = pub ? await fetch(path, { headers: pub.headers }) : await requestRaw(path, { cache: 'no-store' });
+  const res = pub ? await fetch(path, { headers: pub.headers, cache }) : await requestRaw(path, { cache });
   if (!res.ok) {
     // The virus check (409 while it runs, 410 once the file was deleted) explains itself
     const data = await res.json().catch(() => ({}));
     throw new Error(res.status === 404 ? i18n.t('common:media.notFound') : data.error || `HTTP ${res.status}`);
   }
-  saveBlob(await res.blob(), name || 'datei');
+  return res;
 }
 
 /** The first lines of an attached file as text (preview under its bullet); text false: no preview. */
@@ -166,6 +179,9 @@ export interface AttachmentPreview {
   from?: number;
   lines?: string[];
   more?: boolean;
+  /** The file is a PDF: no lines, the app draws its pages (PdfPreview.tsx); size in bytes */
+  pdf?: boolean;
+  size?: number;
 }
 
 /** lines lines of an attached text file from line from (1-based) on */

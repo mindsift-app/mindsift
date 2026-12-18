@@ -176,7 +176,7 @@ const en: HelpContent = {
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">📎</span>
-                <span>/file (attach a file: log, ZIP, PDF … – or just drag it into the note; a click downloads it)</span>
+                <span>/file (attach a file: log, ZIP, PDF … – or just drag it into the note; a click downloads it; a PDF shows its first page in the tile, a click on it opens it large to leaf through and zoom)</span>
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🗣️</span>

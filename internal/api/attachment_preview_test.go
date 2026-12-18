@@ -32,6 +32,13 @@ func TestReadPreview(t *testing.T) {
 	if p := read("\xff\xfeLatin-1 \xe4", 3); p.Text {
 		t.Fatalf("not UTF-8: %+v", p)
 	}
+	// A PDF is no text but says so, with its size (an all-ASCII PDF too); a log mentioning one is text
+	if p := read("%PDF-1.4\n1 0 obj\n<<>>\nendobj\n", 3); p.Text || !p.PDF || p.Size != 29 || len(p.Lines) > 0 {
+		t.Fatalf("pdf: %+v", p)
+	}
+	if p := read("Datei %PDF-1.4 erhalten\n", 3); !p.Text || p.PDF {
+		t.Fatalf("log mentioning a pdf: %+v", p)
+	}
 	if p := read(strings.Repeat("x", 3000), 3); len([]rune(p.Lines[0])) != previewMaxLineLen+2 {
 		t.Fatalf("long line cut: %d", len(p.Lines[0]))
 	}
@@ -108,6 +115,10 @@ func TestAttachmentPreviewAPI(t *testing.T) {
 	zipID, _ := uploadedID(t, attachmentUpload(t, router, token, doc.ID, "a.zip", append([]byte("PK\x03\x04"), bytes.Repeat([]byte{0}, 20)...)).Body.Bytes())
 	if code, p := preview(zipID, "3", token); code != http.StatusOK || p.Text {
 		t.Fatalf("zip preview: %d %+v", code, p)
+	}
+	pdfID, _ := uploadedID(t, attachmentUpload(t, router, token, doc.ID, "bericht.pdf", append([]byte("%PDF-1.7\n%\xe2\xe3\xcf\xd3\n"), bytes.Repeat([]byte{0}, 20)...)).Body.Bytes())
+	if code, p := preview(pdfID, "3", token); code != http.StatusOK || p.Text || !p.PDF || p.Size != 35 {
+		t.Fatalf("pdf preview: %d %+v", code, p)
 	}
 	// Images have none, strangers see nothing
 	img := mediaUpload(t, router, token, doc.ID, tinyPNG(t, 0), "image/png")

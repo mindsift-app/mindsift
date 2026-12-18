@@ -709,5 +709,18 @@
     "blank": "Nota vuota",
     "field": "Modello",
     "loadFailed": "Impossibile caricare il modello."
+  },
+  "pdf": {
+    "open": "Visualizza in grande",
+    "load": "Carica anteprima del PDF ({{size}})",
+    "pages_one": "{{count}} pagina",
+    "pages_other": "{{count}} pagine",
+    "page": "Pagina {{page}} di {{count}}",
+    "zoomIn": "Ingrandisci (+)",
+    "zoomOut": "Riduci (−)",
+    "fitWidth": "Adatta alla larghezza",
+    "password": "Protetto da password: nessuna anteprima, solo il download.",
+    "broken": "Anteprima non possibile, il file si può solo scaricare.",
+    "unavailable": "PDF non disponibile (offline o eliminato)"
   }
 }
