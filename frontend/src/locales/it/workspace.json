@@ -433,7 +433,10 @@
     "pasteTooMany": "Al massimo {{max}} immagini alla volta, le altre non sono state incollate.",
     "dropOnlyImages": "Si possono trascinare solo immagini.",
     "transcribeDismiss": "Nascondi errore",
-    "previewWindow": "Righe {{from}}–{{to}} – scarica l'intero file."
+    "previewWindow": "Righe {{from}}–{{to}} – scarica l'intero file.",
+    "previewEarlier": "Carica le righe precedenti",
+    "previewLater": "Carica altre righe",
+    "previewLoading": "Caricamento …"
   },
   "journal": {
     "opening": "Apertura di {{date}}…",
