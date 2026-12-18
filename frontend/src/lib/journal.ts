@@ -1,6 +1,7 @@
 import i18n from '../i18n';
 import { formatDate } from './format';
 import { localDay } from './due';
+import { readViewMemory, writeViewMemory } from './viewSession';
 
 // Journal helpers: dates are local calendar days as YYYY-MM-DD (the server stores them as given).
 
@@ -44,22 +45,16 @@ export function shortDateLabel(date: string): string {
   });
 }
 
-// Workspace state for this browser tab: is the journal open, which regular note was open last
-const WORKSPACE_SESSION_KEY = 'mindsift_workspace_view';
+// Workspace state: is the journal open, which regular note was open last. Kept for this browser tab and on
+// the device (lib/viewSession), so a new tab or a restart of the installed app comes back to the journal
+// or that note; this tab's own state wins.
+type WorkspaceSession = { journal: boolean; docId: string | null };
 
-export function readWorkspaceSession(): { journal: boolean; docId: string | null } {
-  try {
-    const raw = JSON.parse(sessionStorage.getItem(WORKSPACE_SESSION_KEY) || '{}');
-    return { journal: raw.journal === true, docId: typeof raw.docId === 'string' ? raw.docId : null };
-  } catch {
-    return { journal: false, docId: null };
-  }
+export function readWorkspaceSession(): WorkspaceSession {
+  const raw = readViewMemory<WorkspaceSession>('workspace');
+  return { journal: raw.journal === true, docId: typeof raw.docId === 'string' ? raw.docId : null };
 }
 
-export function writeWorkspaceSession(state: { journal: boolean; docId: string | null }) {
-  try {
-    sessionStorage.setItem(WORKSPACE_SESSION_KEY, JSON.stringify(state));
-  } catch {
-    // storage blocked: the view simply starts fresh
-  }
+export function writeWorkspaceSession(state: WorkspaceSession) {
+  writeViewMemory('workspace', state);
 }
