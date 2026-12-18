@@ -532,6 +532,12 @@ export const App: React.FC = () => {
       setActiveTab('workspace');
     });
 
+  // WorkspaceView opened the note asked for; back in the notes later, it shows where the person left off
+  const forgetOpenedDoc = useCallback(() => {
+    setSelectedDocId(null);
+    setSelectedBlockId(null);
+  }, []);
+
   const handleOpenTask = useCallback(
     (taskId: string) =>
       guardLeave(() => {
@@ -938,6 +944,7 @@ export const App: React.FC = () => {
                 initialDocId={selectedDocId}
                 initialBlockId={selectedBlockId}
                 openDocNonce={openDocNonce}
+                onInitialDocShown={forgetOpenedDoc}
                 demoMode={!!authStatus.demoMode}
                 onStatsChange={refreshStats}
                 onOpenTask={handleOpenTask}

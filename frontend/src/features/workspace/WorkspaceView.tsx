@@ -72,6 +72,9 @@ interface WorkspaceViewProps {
   initialBlockId?: string | null;
   // Changes with every opening from outside (search), also of the note already in initialDocId
   openDocNonce?: number;
+  // The note from initialDocId was opened; the parent forgets it, so returning to the tab opens the place
+  // the person left (another note, the journal) instead of that note again
+  onInitialDocShown?: () => void;
   onStatsChange: () => void;
   onOpenTask?: (taskId: string) => void;
   // Opens the global search (command palette); the notes sidebar has no search of its own
@@ -84,6 +87,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   demoMode,
   initialBlockId,
   openDocNonce,
+  onInitialDocShown,
   onStatsChange,
   onOpenTask,
   onOpenSearch,
@@ -251,6 +255,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const isCreatingRef = useRef<boolean>(false);
   const { setGroups, setPrimaryAction } = useMobileActions();
 
+  const onInitialDocShownRef = useLatestRef(onInitialDocShown);
   useEffect(() => {
     if (initialDocId) {
       // A note asked for from outside (link, search) opens once
@@ -260,8 +265,9 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
       setTarget(initialBlockId ? { docId: initialDocId, blockId: initialBlockId } : null);
       setSubView('editor');
       setMobileShowDetail(true);
+      onInitialDocShownRef.current?.();
     }
-  }, [initialDocId, initialBlockId, openDocNonce]);
+  }, [initialDocId, initialBlockId, openDocNonce, onInitialDocShownRef]);
 
   // The person's templates (personal marks, lib/noteTemplate.ts): /vorlage and "Neue Notiz" offer them
   const templates = useMemo(() => templateChoices(docs), [docs]);

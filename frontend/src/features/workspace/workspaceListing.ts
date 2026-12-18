@@ -30,6 +30,14 @@ export type NoteStats = {
   openTodos: number;
 };
 
+/**
+ * Whether the note's to-dos count as work: a template's to-dos are a pattern for new notes, not open work, so
+ * they stay out of the to-do collection, its count and the open to-dos per hashtag.
+ */
+function countsTodos(d: Document): boolean {
+  return !d.isTemplate;
+}
+
 /** Whether the note's bullets are here; a note of the list has none (a note always keeps one bullet). */
 export function hasBlocks(d: Document): boolean {
   return (d.blocks?.length ?? 0) > 0;
@@ -224,6 +232,7 @@ export function collectRollupTodos(
   for (const d of docs) {
     const fName = d.folderPath || ROOT_FOLDER_KEY;
     if (todoFolderDrilldown && fName !== todoFolderDrilldown) continue;
+    if (!countsTodos(d)) continue;
     if (hasBlocks(d)) {
       for (const item of noteTodos(d)) {
         if (!(openOnly && item.checked)) list.push(item);
@@ -267,7 +276,7 @@ export function groupRollupTodosByFolder(allRollupTodos: RollupTodo[]): Map<stri
 
 export function countOpenTodos(docs: Document[]): number {
   let count = 0;
-  for (const d of docs) count += noteStats(d).openTodos;
+  for (const d of docs) if (countsTodos(d)) count += noteStats(d).openTodos;
   return count;
 }
 
@@ -349,7 +358,7 @@ export function tagsMetadata(tagsSummary: TagSummary[], docs: Document[]): Map<s
     stats.tagCounts.forEach((_, tag) => {
       const meta = map.get(tag);
       if (!meta) return;
-      meta.openTodosCount += stats.tagOpenTodos.get(tag) || 0;
+      if (countsTodos(d)) meta.openTodosCount += stats.tagOpenTodos.get(tag) || 0;
       meta.docs.push({
         id: d.id,
         title: d.title || i18n.t('workspace:editor.untitled'),

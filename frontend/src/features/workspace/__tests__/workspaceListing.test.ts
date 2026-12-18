@@ -44,6 +44,18 @@ describe('workspace listing', () => {
     expect(countOpenTodos(docs)).toBe(2);
   });
 
+  it('leaves the to-dos of templates out, with bullets or as a note of the list', () => {
+    const tpl = doc('t', [todo('t1', 'Vorbereiten #einkauf')], { isTemplate: true });
+    const listed = doc('l', [], { isTemplate: true, openTodos: 3, tagCounts: { einkauf: 3 }, tagOpenTodos: { einkauf: 3 } });
+    const all = [...docs, tpl, listed];
+    expect(countOpenTodos(all)).toBe(2);
+    expect(collectRollupTodos(all, [{ docId: 'l', blockId: 'l1', content: 'Packen', checked: false }], null).map((t) => t.blockId)).toEqual(['a1', 'a2', 'b1']);
+    const meta = tagsMetadata(countHashtags(all), all).get('einkauf');
+    expect(meta?.openTodosCount).toBe(1);
+    // The hashtag still leads to the template
+    expect(meta?.docs.map((d) => d.id)).toEqual(['a', 't', 'l']);
+  });
+
   it('finds the blocks with a hashtag together with the blocks nested below', () => {
     const d = doc('n', [
       block('r', 'Plan #Homelab'),
