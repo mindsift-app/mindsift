@@ -58,6 +58,13 @@ describe('WorkspaceView link targets', () => {
     vi.mocked(api.getTrash).mockResolvedValue([]);
   });
 
+  it('reports a note asked for from outside as shown, so the app forgets it', async () => {
+    const shown = vi.fn();
+    render(<WorkspaceView onStatsChange={vi.fn()} initialDocId="doc_api" onInitialDocShown={shown} />);
+    await waitFor(() => expect(editor.props?.docId).toBe('doc_api'));
+    expect(shown).toHaveBeenCalledTimes(1);
+  });
+
   it('a plain link does not carry the bullet the previous note was opened at', async () => {
     render(<WorkspaceView onStatsChange={vi.fn()} initialDocId="doc_start" initialBlockId="blk_hit" />);
     await waitFor(() => expect(editor.props?.docId).toBe('doc_start'));

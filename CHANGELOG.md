@@ -13,6 +13,7 @@ Versions without a git tag were development states and were never published as a
 
 ### Fixed
 - To-dos in your note templates no longer count as open to-dos: they stay out of the to-do collection, its counter and the open to-dos per hashtag.
+- Coming back to the notes opens the journal again when you left it there. Before, a note you had once opened from the search, a task or a link took its place every time.
 - Dragging a bullet scrolls the note reliably: it starts scrolling well before the top or bottom edge, faster the closer you get, and keeps scrolling when the pointer goes past the edge.
 
 ## [0.102.0] - 2026-12-06
