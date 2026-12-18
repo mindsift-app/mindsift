@@ -162,7 +162,7 @@ const fr: HelpContent = {
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main">
                 <span className="text-accent font-bold">—</span>
-                <span>/divider (séparateur)</span>
+                <span>/divider, /hr (séparateur)</span>
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🖼️</span>
@@ -182,7 +182,7 @@ const fr: HelpContent = {
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">📎</span>
-                <span>/file ou /fichier (joindre un fichier : log, ZIP, PDF … – ou glissez-le simplement dans la note ; un clic le télécharge)</span>
+                <span>/file ou /fichier (joindre un fichier : log, ZIP, PDF … – ou glissez-le simplement dans la note ; un clic le télécharge ; pour un PDF, la vignette montre la première page, un clic dessus l’ouvre en grand pour le feuilleter et zoomer)</span>
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🗣️</span>
@@ -206,7 +206,7 @@ const fr: HelpContent = {
               Sélectionnez du texte dans une puce et tapez <code className="text-accent font-mono">/</code> : le menu pour la sélection s'ouvre et la sélection reste. <code className="text-accent font-mono">/highlight</code> (aussi /surligner) la met en couleur, <code className="text-accent font-mono">/bold</code> (/gras) et <code className="text-accent font-mono">/italic</code> (/italique) la mettent en forme, <code className="text-accent font-mono">/code</code> en fait du code en ligne, <code className="text-accent font-mono">/link</code> le texte d'un lien. Appliquée une seconde fois, la même commande retire la mise en forme ; Échap ferme le menu. Sans sélection, /highlight surligne toute la puce et /code reste le bloc de code. Dans le texte, le surlignage s'écrit <code className="text-accent font-mono">==texte==</code>, comme dans Obsidian.
             </p>
             <p className="text-xs mt-1">
-              Dans les blocs de code et dans l'aperçu des fichiers joints, un double-clic (double appui sur mobile) sur un numéro de ligne marque toute la ligne, avec Maj une plage ; un autre double-clic retire la marque. Tous ceux qui voient la note voient les marques. Un aperçu replié commence à la première ligne marquée. « Retirer les marques » dans les actions de la puce les retire toutes. Faites glisser le bord inférieur pour agrandir ou réduire le code et l'aperçu ; un double-clic à cet endroit rétablit la hauteur automatique.
+              Dans les blocs de code et dans l'aperçu des fichiers joints, un double-clic (double appui sur mobile) sur un numéro de ligne marque toute la ligne, avec Maj une plage ; un autre double-clic retire la marque. Tous ceux qui voient la note voient les marques. Un aperçu replié commence à la première ligne marquée. Déplié, « Charger les lignes précédentes » et « Charger les lignes suivantes » affichent le reste du fichier, où l’on peut aussi marquer des lignes. « Retirer les marques » dans les actions de la puce les retire toutes. Faites glisser le bord inférieur pour agrandir ou réduire le code et l'aperçu ; un double-clic à cet endroit rétablit la hauteur automatique.
             </p>
           </div>
           <div className="pt-2 border-t border-border">

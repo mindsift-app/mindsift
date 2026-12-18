@@ -433,7 +433,10 @@
     "pasteTooMany": "Al massimo {{max}} immagini alla volta, le altre non sono state incollate.",
     "dropOnlyImages": "Si possono trascinare solo immagini.",
     "transcribeDismiss": "Nascondi errore",
-    "previewWindow": "Righe {{from}}–{{to}} – scarica l'intero file."
+    "previewWindow": "Righe {{from}}–{{to}} – scarica l'intero file.",
+    "previewEarlier": "Carica le righe precedenti",
+    "previewLater": "Carica altre righe",
+    "previewLoading": "Caricamento …"
   },
   "journal": {
     "opening": "Apertura di {{date}}…",
@@ -706,5 +709,18 @@
     "blank": "Nota vuota",
     "field": "Modello",
     "loadFailed": "Impossibile caricare il modello."
+  },
+  "pdf": {
+    "open": "Visualizza in grande",
+    "load": "Carica anteprima del PDF ({{size}})",
+    "pages_one": "{{count}} pagina",
+    "pages_other": "{{count}} pagine",
+    "page": "Pagina {{page}} di {{count}}",
+    "zoomIn": "Ingrandisci (+)",
+    "zoomOut": "Riduci (−)",
+    "fitWidth": "Adatta alla larghezza",
+    "password": "Protetto da password: nessuna anteprima, solo il download.",
+    "broken": "Anteprima non possibile, il file si può solo scaricare.",
+    "unavailable": "PDF non disponibile (offline o eliminato)"
   }
 }

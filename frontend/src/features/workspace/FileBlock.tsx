@@ -7,6 +7,7 @@ import { errorMessage } from '../../lib/errorMessage';
 import { Spinner } from '../../components/Spinner';
 import { IndentArrows, OVERLAY_ARROW_BUTTON } from './IndentArrows';
 import { FilePreviewBody, useFilePreview } from './FilePreview';
+import { PdfPreview } from './PdfPreview';
 
 interface FileBlockProps {
   content: string;
@@ -115,6 +116,7 @@ export const FileBlock: React.FC<FileBlockProps> = ({
   };
   const editable = canEdit || locked;
   const shown = previewState.shown;
+  const pdf = previewState.pdf;
   return (
     <div
       className="group/file my-1 space-y-1"
@@ -128,7 +130,7 @@ export const FileBlock: React.FC<FileBlockProps> = ({
         {/* One frame like a code block: a header with icon, name, "Vorschau", download and the arrow, the
             lines of a text file below it */}
         <div
-          className={`group/height min-w-0 rounded-2xl overflow-hidden ${shown ? 'flex-1 w-full bg-code' : 'max-w-md bg-panel border border-border'}`}
+          className={`group/height min-w-0 rounded-2xl overflow-hidden ${shown ? 'flex-1 w-full bg-code' : `${pdf ? 'w-full ' : ''}max-w-md bg-panel border border-border`}`}
           data-file-lines={lines || undefined}
         >
           <div className={`flex items-center gap-2 pl-3 pr-1 ${shown ? 'h-10' : 'h-12'}`}>
@@ -160,7 +162,7 @@ export const FileBlock: React.FC<FileBlockProps> = ({
             >
               {name}
             </button>
-            {shown && (
+            {(shown || pdf) && (
               <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-faint select-none shrink-0">
                 <Eye className="w-3 h-3" /> {t('media.previewLabel')}
               </span>
@@ -210,6 +212,7 @@ export const FileBlock: React.FC<FileBlockProps> = ({
               onChangeHeight={canEdit ? onChangeHeight : undefined}
             />
           )}
+          {pdf && <PdfPreview mediaId={ref.id} name={name} size={pdf.size} onDownload={() => void download()} />}
         </div>
         {!shown && editable && (onIndent || onOutdent) && (
           <div

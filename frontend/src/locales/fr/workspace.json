@@ -433,7 +433,10 @@
     "pasteTooMany": "{{max}} images au maximum à la fois, les autres n’ont pas été collées.",
     "dropOnlyImages": "Seules les images peuvent être glissées ici.",
     "transcribeDismiss": "Masquer l’erreur",
-    "previewWindow": "Lignes {{from}}–{{to}} – téléchargez le fichier complet."
+    "previewWindow": "Lignes {{from}}–{{to}} – téléchargez le fichier complet.",
+    "previewEarlier": "Charger les lignes précédentes",
+    "previewLater": "Charger les lignes suivantes",
+    "previewLoading": "Chargement …"
   },
   "journal": {
     "opening": "Ouverture de {{date}}…",
@@ -706,5 +709,18 @@
     "blank": "Note vide",
     "field": "Modèle",
     "loadFailed": "Le modèle n’a pas pu être chargé."
+  },
+  "pdf": {
+    "open": "Afficher en grand",
+    "load": "Charger l’aperçu du PDF ({{size}})",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "page": "Page {{page}} sur {{count}}",
+    "zoomIn": "Agrandir (+)",
+    "zoomOut": "Réduire (−)",
+    "fitWidth": "Ajuster à la largeur",
+    "password": "Protégé par un mot de passe : pas d’aperçu, seulement le téléchargement.",
+    "broken": "Aperçu impossible, le fichier peut seulement être téléchargé.",
+    "unavailable": "PDF indisponible (hors ligne ou supprimé)"
   }
 }

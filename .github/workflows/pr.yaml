@@ -1,9 +1,10 @@
 name: Pull Request Checks
 
 # Checks a pull request to dev or main before it is merged: the test stages of the Dockerfile (tsc,
-# ESLint and Vitest for the frontend, go vet and go test for the backend, as in the build of main) and
-# the cases of the build plan (ci/test-build-plan.sh). It builds for the runner's platform only, with
-# the tests on (SKIP_TESTS=0, the Dockerfile's default), and stops after the stage that runs the Go tests.
+# ESLint and Vitest for the frontend, go vet and go test for the backend, as in the build of main),
+# the cases of the build plan (ci/test-build-plan.sh) and that the files the Go tests read from outside
+# their package are copied into the test stage (ci/check-test-files.sh). It builds for the runner's
+# platform only, with the tests on (SKIP_TESTS=0, the Dockerfile's default), and stops after the stage that runs the Go tests.
 # gofmt and golangci-lint (.golangci.yml, staticcheck among its linters) run as in ci/local-checks.sh,
 # with the images of ci/images.env, and so do the checks of the desktop app's own Go module
 # (ci/desktop-go-checks.sh: gofmt, go vet, go test).
@@ -36,6 +37,10 @@ jobs:
 
       - name: Build Plan Cases
         run: ci/test-build-plan.sh
+
+      # The build below would fail too, but only after the frontend stage; this names the missing COPY
+      - name: Files the Go Tests Read (as ci/local-checks.sh)
+        run: sh ci/check-test-files.sh && bash ci/test-check-test-files.sh
 
       - name: gofmt and golangci-lint (as ci/local-checks.sh)
         run: |

@@ -211,7 +211,7 @@ const de: HelpContent = {
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main">
                 <span className="text-accent font-bold">—</span>
-                <span>/divider (Trennlinie)</span>
+                <span>/divider, /hr (Trennlinie)</span>
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🖼️</span>
@@ -231,7 +231,7 @@ const de: HelpContent = {
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">📎</span>
-                <span>/file oder /datei (Datei anhängen: Log, ZIP, PDF … – oder einfach in die Notiz ziehen; ein Klick lädt sie herunter)</span>
+                <span>/file oder /datei (Datei anhängen: Log, ZIP, PDF … – oder einfach in die Notiz ziehen; ein Klick lädt sie herunter; bei einem PDF zeigt die Kachel die erste Seite, ein Klick darauf öffnet es groß zum Blättern und Zoomen)</span>
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🗣️</span>
@@ -255,7 +255,7 @@ const de: HelpContent = {
               Markiere Text in einem Punkt und tippe <code className="text-accent font-mono">/</code>: Das Menü für die Auswahl öffnet sich, die Markierung bleibt. <code className="text-accent font-mono">/highlight</code> (auch /markieren) hebt sie farbig hervor, <code className="text-accent font-mono">/bold</code> (/fett) und <code className="text-accent font-mono">/italic</code> (/kursiv) formatieren sie, <code className="text-accent font-mono">/code</code> macht sie zu Inline-Code, <code className="text-accent font-mono">/link</code> zum Linktext. Noch einmal angewendet, nimmt derselbe Befehl die Formatierung wieder weg; Esc schließt das Menü. Ohne Auswahl markiert /highlight den ganzen Punkt, und /code bleibt der Code-Block. Im Text steht die Markierung als <code className="text-accent font-mono">==Text==</code> wie in Obsidian.
             </p>
             <p className="text-xs mt-1">
-              In Code-Blöcken und in der Vorschau angehängter Dateien markiert ein Doppelklick (am Handy doppeltes Tippen) auf eine Zeilennummer die ganze Zeile, mit Umschalt einen Bereich; noch ein Doppelklick nimmt die Markierung weg. Alle, die die Notiz sehen, sehen die Markierungen. Eine eingeklappte Dateivorschau beginnt bei der ersten markierten Zeile. „Markierungen entfernen“ in den Aktionen des Punkts nimmt alle weg. Am unteren Rand ziehst du Code und Vorschau höher oder niedriger, ein Doppelklick dort stellt die automatische Höhe wieder her.
+              In Code-Blöcken und in der Vorschau angehängter Dateien markiert ein Doppelklick (am Handy doppeltes Tippen) auf eine Zeilennummer die ganze Zeile, mit Umschalt einen Bereich; noch ein Doppelklick nimmt die Markierung weg. Alle, die die Notiz sehen, sehen die Markierungen. Eine eingeklappte Dateivorschau beginnt bei der ersten markierten Zeile. Aufgeklappt laden „Frühere Zeilen laden“ und „Weitere Zeilen laden“ den Rest der Datei nach, auch dort lassen sich Zeilen markieren. „Markierungen entfernen“ in den Aktionen des Punkts nimmt alle weg. Am unteren Rand ziehst du Code und Vorschau höher oder niedriger, ein Doppelklick dort stellt die automatische Höhe wieder her.
             </p>
           </div>
           <div className="pt-2 border-t border-border">

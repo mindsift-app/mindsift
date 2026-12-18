@@ -210,7 +210,7 @@ const es: HelpContent = {
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main">
                 <span className="text-accent font-bold">—</span>
-                <span>/divider (separador)</span>
+                <span>/divider, /hr (separador)</span>
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🖼️</span>
@@ -230,7 +230,7 @@ const es: HelpContent = {
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">📎</span>
-                <span>/file o /archivo (adjuntar un archivo: log, ZIP, PDF … – o simplemente arrástralo a la nota; un clic lo descarga)</span>
+                <span>/file o /archivo (adjuntar un archivo: log, ZIP, PDF … – o simplemente arrástralo a la nota; un clic lo descarga; en un PDF la tarjeta muestra la primera página, un clic en ella lo abre en grande para hojearlo y hacer zoom)</span>
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🗣️</span>
@@ -254,7 +254,7 @@ const es: HelpContent = {
               Selecciona texto en un punto y escribe <code className="text-accent font-mono">/</code>: se abre el menú para la selección y la selección se mantiene. <code className="text-accent font-mono">/highlight</code> (también /resaltar) la resalta en color, <code className="text-accent font-mono">/bold</code> (/negrita) y <code className="text-accent font-mono">/italic</code> (/cursiva) le dan formato, <code className="text-accent font-mono">/code</code> la convierte en código en línea, <code className="text-accent font-mono">/link</code> en texto del enlace. Aplicado otra vez, el mismo comando quita el formato; Esc cierra el menú. Sin selección, /highlight resalta todo el punto y /code sigue siendo el bloque de código. En el texto se escribe <code className="text-accent font-mono">==texto==</code>, como en Obsidian.
             </p>
             <p className="text-xs mt-1">
-              En los bloques de código y en la vista previa de archivos adjuntos, un doble clic (doble toque en el móvil) en un número de línea marca toda la línea, con Mayús un rango; otro doble clic quita la marca. Todos los que ven la nota ven las marcas. Una vista previa plegada empieza en la primera línea marcada. «Quitar marcas» en las acciones del punto las quita todas. Arrastra el borde inferior para hacer el código y la vista previa más altos o más bajos; un doble clic ahí recupera la altura automática.
+              En los bloques de código y en la vista previa de archivos adjuntos, un doble clic (doble toque en el móvil) en un número de línea marca toda la línea, con Mayús un rango; otro doble clic quita la marca. Todos los que ven la nota ven las marcas. Una vista previa plegada empieza en la primera línea marcada. Desplegada, «Cargar líneas anteriores» y «Cargar más líneas» muestran el resto del archivo, donde también puedes marcar líneas. «Quitar marcas» en las acciones del punto las quita todas. Arrastra el borde inferior para hacer el código y la vista previa más altos o más bajos; un doble clic ahí recupera la altura automática.
             </p>
           </div>
           <div className="pt-2 border-t border-border">

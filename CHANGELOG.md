@@ -9,11 +9,15 @@ Versions without a git tag were development states and were never published as a
 ## [Unreleased]
 
 ### Added
+- `/hr` inserts a divider, like `/divider`.
+- The open preview of an attached text file loads more of the file: “Load earlier lines” above and “Load more lines” below add 100 lines each, the lines already shown stay in place, and you can mark lines there too.
 - Indent several bullets at once: select text across bullets with the mouse and press Tab (Shift+Tab to outdent); all selected bullets move one level with their children, so you can add a heading afterwards and put the bullets below under it.
+- PDF preview for attached files: the tile of a PDF shows its first page, and a click opens a large view to leaf through all pages and zoom (buttons, + and −, Ctrl and the mouse wheel, two fingers on phones). The pages are drawn in the browser with nothing in the PDF running (no scripts, forms or links); the file itself stays a download. PDFs over 15 MB load their preview only on a tap. It works on public notes too, with the same access as the download.
 
 ### Fixed
 - To-dos in your note templates no longer count as open to-dos: they stay out of the to-do collection, its counter and the open to-dos per hashtag.
 - Coming back to the notes opens the journal again when you left it there. Before, a note you had once opened from the search, a task or a link took its place every time.
+- The notes remember on each device whether the journal or which note was open, so a new browser tab or a restart of the installed app goes back there.
 - Dragging a bullet scrolls the note reliably: it starts scrolling well before the top or bottom edge, faster the closer you get, and keeps scrolling when the pointer goes past the edge.
 
 ## [0.102.0] - 2026-12-06

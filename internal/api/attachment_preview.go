@@ -20,7 +20,8 @@ import (
 // The start of an attached file as text, for the preview under its bullet (FileBlock.tsx): the first
 // lines of a log or a config. Only for text: the start must be valid UTF-8 without NUL bytes, anything
 // else (an archive, a PDF) gets text: false. It goes out as JSON, so nothing in it is ever run or shown
-// as a page; the whole file stays a download.
+// as a page; the whole file stays a download. A PDF gets pdf: true and its size: the app then loads the
+// file like a download and draws its pages itself (PdfPreview.tsx, pdf.js without scripts).
 
 const (
 	previewMaxLines   = 100      // at most this many lines
@@ -36,6 +37,8 @@ type attachmentPreview struct {
 	From  int      `json:"from,omitempty"`  // number of the first line in Lines (1-based)
 	Lines []string `json:"lines,omitempty"` // its lines from From on
 	More  bool     `json:"more,omitempty"`  // the file goes on after them
+	PDF   bool     `json:"pdf,omitempty"`   // the file is a PDF (starts with %PDF-): no text, the app draws its pages
+	Size  int64    `json:"size,omitempty"`  // with pdf: the file's size in bytes
 }
 
 // readPreview reads want lines of f (1–previewMaxLines) from line from (1-based) on. Whether the file
@@ -44,6 +47,9 @@ func readPreview(f io.Reader, size int64, from, want int) attachmentPreview {
 	buf := make([]byte, previewMaxBytes)
 	n, _ := io.ReadFull(f, buf)
 	head := buf[:n]
+	if bytes.HasPrefix(head, []byte("%PDF-")) {
+		return attachmentPreview{PDF: true, Size: size}
+	}
 	if bytes.IndexByte(head, 0) >= 0 {
 		return attachmentPreview{}
 	}

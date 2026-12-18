@@ -156,7 +156,7 @@ const it: HelpContent = {
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main">
                 <span className="text-accent font-bold">—</span>
-                <span>/divider (separatore)</span>
+                <span>/divider, /hr (separatore)</span>
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🖼️</span>
@@ -176,7 +176,7 @@ const it: HelpContent = {
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">📎</span>
-                <span>/file o /allegato (allega un file: log, ZIP, PDF … – oppure trascinalo nella nota; un clic lo scarica)</span>
+                <span>/file o /allegato (allega un file: log, ZIP, PDF … – oppure trascinalo nella nota; un clic lo scarica; per un PDF il riquadro mostra la prima pagina, un clic su di essa lo apre in grande per sfogliarlo e ingrandirlo)</span>
               </div>
               <div className="p-1.5 bg-panel rounded-sm border border-border flex items-center gap-1.5 text-main col-span-2">
                 <span className="text-accent font-bold">🗣️</span>
@@ -200,7 +200,7 @@ const it: HelpContent = {
               Seleziona del testo in un punto e digita <code className="text-accent font-mono">/</code>: si apre il menu per la selezione e la selezione resta. <code className="text-accent font-mono">/highlight</code> (anche /evidenzia) la evidenzia a colori, <code className="text-accent font-mono">/bold</code> (/grassetto) e <code className="text-accent font-mono">/italic</code> (/corsivo) la formattano, <code className="text-accent font-mono">/code</code> la rende codice in linea, <code className="text-accent font-mono">/link</code> testo del link. Applicato di nuovo, lo stesso comando toglie la formattazione; Esc chiude il menu. Senza selezione, /highlight evidenzia tutto il punto e /code resta il blocco di codice. Nel testo l'evidenziazione si scrive <code className="text-accent font-mono">==testo==</code>, come in Obsidian.
             </p>
             <p className="text-xs mt-1">
-              Nei blocchi di codice e nell'anteprima dei file allegati, un doppio clic (doppio tocco sul telefono) su un numero di riga evidenzia tutta la riga, con Maiusc un intervallo; un altro doppio clic toglie l'evidenziazione. Tutti quelli che vedono la nota vedono le evidenziazioni. Un'anteprima chiusa inizia dalla prima riga evidenziata. «Rimuovi evidenziazioni» nelle azioni del punto le toglie tutte. Trascina il bordo inferiore per rendere codice e anteprima più alti o più bassi; un doppio clic lì ripristina l'altezza automatica.
+              Nei blocchi di codice e nell'anteprima dei file allegati, un doppio clic (doppio tocco sul telefono) su un numero di riga evidenzia tutta la riga, con Maiusc un intervallo; un altro doppio clic toglie l'evidenziazione. Tutti quelli che vedono la nota vedono le evidenziazioni. Un'anteprima chiusa inizia dalla prima riga evidenziata. Aperta, «Carica le righe precedenti» e «Carica altre righe» mostrano il resto del file, in cui puoi evidenziare altre righe. «Rimuovi evidenziazioni» nelle azioni del punto le toglie tutte. Trascina il bordo inferiore per rendere codice e anteprima più alti o più bassi; un doppio clic lì ripristina l'altezza automatica.
             </p>
           </div>
           <div className="pt-2 border-t border-border">

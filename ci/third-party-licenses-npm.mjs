@@ -9,9 +9,12 @@ import { join } from 'node:path';
 const dir = process.argv[2] || 'frontend';
 const lock = JSON.parse(readFileSync(join(dir, 'package-lock.json'), 'utf8'));
 const licenseFile = /^(licen[cs]e|copying|notice)([.-].*)?$/i;
+// Production packages that never reach the browser bundle: pdf.js's optional canvas for Node (native
+// binaries, installed by npm ci but not imported by the app)
+const notBundled = /^node_modules\/@napi-rs\/canvas(-[\w-]+)?$/;
 
 const entries = Object.entries(lock.packages || {})
-  .filter(([path, pkg]) => path.startsWith('node_modules/') && !pkg.dev && !pkg.devOptional)
+  .filter(([path, pkg]) => path.startsWith('node_modules/') && !pkg.dev && !pkg.devOptional && !notBundled.test(path))
   .sort(([a], [b]) => a.localeCompare(b));
 
 let missing = 0;

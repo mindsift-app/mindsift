@@ -7,7 +7,8 @@
 # golangci-lint (settings in .golangci.yml, staticcheck among its linters) and the desktop app's Go module.
 #   ci/local-checks.sh            frontend (with the size of the bundle), backend, golangci-lint, desktop
 #                                 Go module (with golangci-lint), build plan with the image pins
-#                                 (ci/check-images.sh) and shellcheck over the scripts, Flatpak
+#                                 (ci/check-images.sh), the files the Go tests need in the image build
+#                                 (ci/check-test-files.sh) and shellcheck over the scripts, Flatpak
 #                                 sources (desktop/packaging/flatpak/check-sources.sh) (in parallel)
 #   E2E=1 ci/local-checks.sh      additionally the browser tests (e2e/run.sh, a few minutes)
 #   RELEASE=1 ci/local-checks.sh  additionally the release files (ci/release-check.sh: versions, CHANGELOG,
@@ -91,11 +92,14 @@ desktop() {
       -e CGO_ENABLED=0 -e GOFLAGS=-mod=readonly "$GOLANGCI_LINT_IMAGE" \
       sh -c 'golangci-lint run --build-tags purego ./... && GOOS=windows golangci-lint run ./... && echo "desktop golangci-lint: ok"'
 }
-# The build plan's cases, the image pins, the release check's cases, and shellcheck (warnings and errors)
-# over the repository's shell scripts (a few seconds)
+# The build plan's cases, the image pins, the release check's cases, the files the Go tests read from
+# outside their package against the Dockerfile's copies (the backend part tests in the whole repository and
+# would not notice a missing one; ci/check-test-files.sh, with its cases), and shellcheck (warnings and
+# errors) over the repository's shell scripts (a few seconds)
 # shellcheck disable=SC2046 # the scripts' names have no spaces
 plan() {
   bash ci/test-build-plan.sh && sh ci/check-images.sh && bash ci/test-release-check.sh &&
+    sh ci/check-test-files.sh && bash ci/test-check-test-files.sh &&
     "$ENGINE" run --rm -v "$ROOT":/mnt:ro,z -w /mnt "$SHELLCHECK_IMAGE" shellcheck -S warning $(git ls-files '*.sh') &&
     echo "shellcheck: ok"
 }
@@ -127,7 +131,7 @@ summary() {
   if [ "$1" = backend ]; then
     awk '/^time zone run:/ { tz = "TZ " } /^ok .*\/internal\/(api|storage)[[:space:]]/ { print tz $0 }' "$2"
   else
-    grep -E 'Tests +[0-9]+ passed|^bundle: |^ok |ALL CASES PASSED|test-check-sources: all passed|test-release-check: all passed|check-images: ok|release-check: ok|desktop-go-checks: ok|desktop golangci-lint: ok|shellcheck: ok|All checks passed|^0 issues' "$2" | tail -n 3
+    grep -E 'Tests +[0-9]+ passed|^bundle: |^ok |ALL CASES PASSED|test-check-sources: all passed|test-release-check: all passed|check-images: ok|check-test-files: ok|test-check-test-files: all passed|release-check: ok|desktop-go-checks: ok|desktop golangci-lint: ok|shellcheck: ok|All checks passed|^0 issues' "$2" | tail -n 3
   fi
 }
 for log in "$LOGS"/*.log; do
