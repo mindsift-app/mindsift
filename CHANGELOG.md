@@ -8,6 +8,8 @@ Versions without a git tag were development states and were never published as a
 
 ## [Unreleased]
 
+## [0.103.0] - 2026-12-19
+
 ### Added
 - `/hr` inserts a divider, like `/divider`.
 - The open preview of an attached text file loads more of the file: “Load earlier lines” above and “Load more lines” below add 100 lines each, the lines already shown stay in place, and you can mark lines there too.
