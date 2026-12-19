@@ -1,0 +1,7 @@
+{
+  "name": "@napi-rs/canvas",
+  "version": "0.0.0-stub",
+  "private": true,
+  "description": "Empty stand-in for pdf.js's optional canvas for Node (native binaries for 11 platforms). MindSift runs pdf.js only in the browser, so frontend/package.json overrides the dependency with this folder.",
+  "license": "AGPL-3.0-only"
+}

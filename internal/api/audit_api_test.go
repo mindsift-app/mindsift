@@ -75,6 +75,15 @@ func TestHeadAndUnknownFiles(t *testing.T) {
 		}
 	}
 
+	// The build's hashed files are kept by the browser for good; the app's page, the service worker and
+	// the other files at the root are not
+	for p, want := range map[string]string{"/assets/index-abc.js": "public, max-age=31536000, immutable",
+		"/": "no-store, no-cache, must-revalidate", "/sw.js": "no-store, no-cache, must-revalidate", "/favicon.ico": ""} {
+		if got := getWith(t, router, p, "").Header().Get("Cache-Control"); got != want {
+			t.Errorf("GET %s: Cache-Control %q, want %q", p, got, want)
+		}
+	}
+
 	// An API key with read rights may also ask with HEAD
 	u, _ := store.CreateUser("kai@example.com", "hash", "Kai", "member")
 	key, err := store.CreateAPIKey(u.ID, "Monitor", []string{storage.ScopeTasksRead})
