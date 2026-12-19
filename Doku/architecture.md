@@ -283,7 +283,7 @@ Admins configure it under Administration → Voice input & AI (`speech` in the s
 
 ```
 Stage 1  node:26.13.1-alpine   tsc, vitest, vite build      → frontend/dist
-Stage 2  golang:1.27.4-alpine  go vet, go test, go build    → /app/mindsift (dist is embedded)
+Stage 2  golang:1.27.5-alpine  go vet, go test, go build    → /app/mindsift (dist is embedded)
 Stage 3  alpine:3.24      binary only, ca-certificates, tzdata
 ```
 
