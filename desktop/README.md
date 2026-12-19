@@ -454,7 +454,7 @@ desktop/packaging/flatpak/update-sources.sh             # after changing go.mod,
     works as before (`desktop/build.sh licenses`).
   - Installed locations: `/app/bin/THIRD_PARTY_LICENSES.txt` (what the app opens) and
     `/app/share/licenses/app.mindsift.MindSift/THIRD_PARTY_LICENSES.txt`.
-  - Checked in `golang:1.27.4-trixie` with the module cache deleted and `GOPROXY=off`, vendor filled with
+  - Checked in `golang:1.27.5-trixie` with the module cache deleted and `GOPROXY=off`, vendor filled with
     each module's complete directory (what the proxy zips contain): the Go part is byte-identical to the
     module-cache run (same modules, same texts).
 

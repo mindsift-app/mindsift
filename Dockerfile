@@ -32,8 +32,8 @@ RUN node /app/ci/third-party-licenses-npm.mjs . > /app/third-party-npm.txt
 # ==============================================================================
 # Stage 2: Go Backend Lint, Unit Tests & Binary Build (Cached Go module & sqlite layer)
 # ==============================================================================
-# Go: pinned like Node (1.27.4 is a security release); ci/local-checks.sh uses the same image (GO_IMAGE)
-FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine AS backend-builder
+# Go: pinned like Node (1.27.5 is a security release); ci/local-checks.sh uses the same image (GO_IMAGE)
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS backend-builder
 WORKDIR /app
 RUN apk add --no-cache git ca-certificates
 
